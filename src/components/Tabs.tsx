@@ -155,12 +155,12 @@ function FinanceTabs({ c }: { c: TabCtx }) {
           <button key={t.l} onClick={() => { setTab(t.l); if (t.l !== "All") c.toast(`Showing ${t.l}`); }} className="flex w-16 shrink-0 flex-col items-center gap-2">
             <span className={cn("ct-scale relative size-16 overflow-hidden rounded-[16px]", active ? "bg-[#CDD3DD]" : "bg-[#F0F4F9] hover:bg-[#E6E9EF]")}>
               {active && (
-                <motion.span layoutId="fin-tab" className="absolute inset-0">
+                <span className="absolute inset-0">
                   {[0, 1, 2, 3].map((i) => (
                     <img key={i} src={finA("cat-bg.svg")} alt="" className="absolute left-[0.94px] top-[0.94px] size-[62px]" />
                   ))}
                   <img src={finA("cat-bg2.svg")} alt="" className="absolute left-[0.94px] top-[0.94px] size-[62px]" />
-                </motion.span>
+                </span>
               )}
               {t.tag && (
                 <>
@@ -172,7 +172,7 @@ function FinanceTabs({ c }: { c: TabCtx }) {
             </span>
             <span className="ct-label flex h-7 flex-col items-center gap-2">
               <span className={cn("whitespace-nowrap text-[12px] leading-[14px] text-[#292C31]", active ? "font-bold" : "font-normal")}>{t.l}</span>
-              {active && <motion.span layoutId="fin-line" className="h-[2px] w-8 rounded-full bg-[linear-gradient(0deg,#FC5252,#E32121)]" />}
+              {active && <span className="h-[2px] w-8 rounded-full bg-[linear-gradient(0deg,#FC5252,#E32121)]" />}
             </span>
           </button>
         );

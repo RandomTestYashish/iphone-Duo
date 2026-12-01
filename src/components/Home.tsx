@@ -111,12 +111,12 @@ function CategoryTabs({ tab, setTab }: { tab: string; setTab: (t: string) => voi
           <button key={c.label} onClick={() => setTab(c.label)} className="flex w-16 shrink-0 flex-col items-center gap-2">
             <span className={cn("ct-scale relative size-16 overflow-hidden rounded-[16px] transition-colors", active ? "bg-[#CDD3DD]" : "bg-[#F0F4F9] hover:bg-[#E6E9EF]")}>
               {active && (
-                <motion.span layoutId="tab-bg" className="absolute inset-0" transition={{ type: "spring", stiffness: 500, damping: 40 }}>
+                <span className="absolute inset-0">
                   {[0, 1, 2, 3].map((i) => (
                     <img key={i} src={home("cat-all-bg.svg")} alt="" className="absolute left-[0.94px] top-[0.94px] size-[62px]" />
                   ))}
                   <img src={home("cat-all-bg2.svg")} alt="" className="absolute left-[0.94px] top-[0.94px] size-[62px]" />
-                </motion.span>
+                </span>
               )}
               {c.tag && (
                 <>
@@ -128,7 +128,7 @@ function CategoryTabs({ tab, setTab }: { tab: string; setTab: (t: string) => voi
             </span>
             <span className="ct-label flex h-7 flex-col items-center justify-start gap-2">
               <span className={cn("whitespace-nowrap text-[12px] leading-[14px] text-[#292C31]", active ? "font-bold" : "font-normal")}>{c.label}</span>
-              {active && <motion.span layoutId="tab-line" className="h-[2px] w-8 rounded-full bg-[linear-gradient(0deg,#FC5252,#E32121)]" />}
+              {active && <span className="h-[2px] w-8 rounded-full bg-[linear-gradient(0deg,#FC5252,#E32121)]" />}
             </span>
           </button>
         );
@@ -495,6 +495,11 @@ const NAV = [
 
 /** Tab icon: red when selected, black otherwise; the new selection lands with a small pop. */
 function NavIcon({ n, k, active }: { n: (typeof NAV)[number]; k: number; active: boolean }) {
+  // Pop only when the selection changes after mount — not when a pose change or the fold ghosts remount the bar.
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+  }, []);
   if (k === 0 && __DEMO__) return <BrandMark className="size-[21px] text-[11px]" />;
   const base = n.i.replace(".svg", "");
   return (
@@ -503,7 +508,7 @@ function NavIcon({ n, k, active }: { n: (typeof NAV)[number]; k: number; active:
       src={home(`${base}-${active ? "on" : "off"}.svg`)}
       alt=""
       className="size-[21px] object-contain"
-      initial={active ? { scale: 0.6, opacity: 0.4 } : false}
+      initial={active && mounted.current ? { scale: 0.6, opacity: 0.4 } : false}
       animate={{ scale: 1, opacity: 1 }}
       transition={{ type: "spring", visualDuration: 0.4, bounce: 0.55 }}
     />
@@ -521,7 +526,7 @@ function BottomNav({ nav, setNav, hidden }: { nav: string; setNav: (n: string) =
             const active = nav === n.l;
             return (
               <button key={n.l} onClick={() => setNav(n.l)} className="relative flex size-11 shrink-0 flex-col items-center justify-center">
-                {active && <motion.span layoutId="nav-pill" className="absolute left-[-28px] top-[-7px] h-14 w-[100px] rounded-full border border-[#E6F0FF] bg-[#FBFCFD]" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+                {active && <span className="absolute left-[-28px] top-[-7px] h-14 w-[100px] rounded-full border border-[#E6F0FF] bg-[#FBFCFD]" />}
                 <span className="relative flex size-8 items-center justify-center">
                   <NavIcon n={n} k={k} active={active} />
                 </span>
@@ -565,7 +570,7 @@ function Rail({ nav, setNav, toolbar }: { nav: string; setNav: (n: string) => vo
           const active = nav === n.l;
           return (
             <button key={n.l} title={n.l} aria-label={n.l} onClick={() => setNav(n.l)} className="relative flex size-11 items-center justify-center rounded-full">
-              {active && <motion.span layoutId="rail-pill" className="absolute inset-0 rounded-full bg-[#F0F4F9]" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+              {active && <span className="absolute inset-0 rounded-full bg-[#F0F4F9]" />}
               <span className="relative">
                 <NavIcon n={n} k={k} active={active} />
               </span>
