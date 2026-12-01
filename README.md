@@ -17,8 +17,8 @@ Figma: Yashis-Imaginarium_22-jun → page **iphone duo**.
 npm install
 npm run dev           # local preview
 npm run build:single  # one self-contained HTML (branded) in dist-single/
-npm run build:demo    # de-branded single file ("Nexa") used for the claude.ai artifact
-node scripts/artifact.mjs dist-demo/index.html <out.html>   # strip <html>/<head>/<body> for artifact publishing
+npm run build:demo    # de-branded single file ("Nexa"), only when a neutral version is needed
+node scripts/artifact.mjs dist-single/index.html <out.html>   # strip <html>/<head>/<body>; the claude.ai preview uses the branded build
 ```
 
 Shortcuts in the viewer: `1`–`4` poses, `F` close/open, `G` reserved regions, `0` fit/100%, `?` HIG notes.
