@@ -709,13 +709,13 @@ export function Home({ mode, showRegions, ghost }: { mode: Mode; showRegions: bo
     body = (
       <>
         {/* Leading pane (primary). Its own controls sit at the top of the pane, like Mail's list. */}
-        <div key={nav} ref={leadRef} className="no-scrollbar absolute inset-y-0 left-0 overflow-y-auto overflow-x-hidden border-r border-[#E6E9EF] bg-white pb-10 pt-[6px]" style={{ width: lead }}>
+        <div key={`lead-${nav}`} ref={leadRef} className="no-scrollbar absolute inset-y-0 left-0 overflow-y-auto overflow-x-hidden border-r border-[#E6E9EF] bg-white pb-10 pt-[6px]" style={{ width: lead }}>
           {sTop}
           <div className="flex flex-col gap-8">{sPrimary}</div>
         </div>
         
         {/* Trailing pane (secondary), or the detail of what was tapped. */}
-        <div key={nav} ref={scroller} onScroll={onScroll} className="no-scrollbar absolute inset-y-0 overflow-y-auto overflow-x-hidden bg-white pb-10 pt-[30px]" style={{ left: trailX, width: trailW }}>
+        <div key={`trail-${nav}`} ref={scroller} onScroll={onScroll} className="no-scrollbar absolute inset-y-0 overflow-y-auto overflow-x-hidden bg-white pb-10 pt-[30px]" style={{ left: trailX, width: trailW }}>
           <div className={cn("flex flex-col gap-8", fab && "pb-16")}>{sSecondary}</div>
         </div>
         {/* Floating action sits on the trailing (secondary) pane, clear of the fold */}
