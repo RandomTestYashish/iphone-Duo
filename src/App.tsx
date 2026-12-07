@@ -11,6 +11,7 @@ import { cn } from "@/utils";
  */
 
 const BEZEL = 10;
+const SWITCHER_W = 128; // column kept for the pose switcher in the full-width view
 const FINISHES = [
   { id: "titanium", label: "Natural Titanium", body: "linear-gradient(145deg,#d9d6d0,#b9b5ad 45%,#e4e1db)", edge: "#a7a39b" },
   { id: "black", label: "Black Titanium", body: "linear-gradient(145deg,#4a4a4d,#2a2a2d 45%,#545457)", edge: "#1f1f21" },
@@ -18,7 +19,8 @@ const FINISHES = [
   { id: "blue", label: "Ice Blue", body: "linear-gradient(145deg,#cfdbe8,#a9bccf 45%,#dde6ef)", edge: "#8ea2b7" },
 ];
 
-const POSES: { id: Mode; label: string; hint: string; icon: JSX.Element }[] = [
+type View = Mode | "full";
+const POSES: { id: View; label: string; hint: string; icon: JSX.Element }[] = [
   {
     id: "outer",
     label: "Closed",
@@ -61,11 +63,23 @@ const POSES: { id: Mode; label: string; hint: string; icon: JSX.Element }[] = [
       </svg>
     ),
   },
+  {
+    id: "full",
+    label: "Full width",
+    hint: "Open layout stretched across the whole browser window, edge to edge",
+    icon: (
+      <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M2.5 7V3.5h4M17.5 7V3.5h-4M2.5 13v3.5h4M17.5 13v3.5h-4" />
+        <path d="M6 10h8M6 10l2-2M6 10l2 2M14 10l-2-2M14 10l-2 2" />
+      </svg>
+    ),
+  },
 ];
 
 export function App() {
-  const initial = (new URLSearchParams(location.search).get("pose") as Mode) || "open";
-  const [pose, setPose] = useState<Mode>(SIZES[initial] ? initial : "open");
+  const initial = (new URLSearchParams(location.search).get("pose") as View) || "open";
+  const [full, setFull] = useState(initial === "full");
+  const [pose, setPose] = useState<Mode>(initial !== "full" && SIZES[initial] ? initial : "open");
   const [mode, setMode] = useState<Mode>(pose);
   const [fading, setFading] = useState(false);
   const [regions, setRegions] = useState(false);
@@ -115,8 +129,23 @@ export function App() {
     raf.current = requestAnimationFrame(tick);
   };
 
-  const go = (p: Mode) => {
-    if (p === pose || fold !== null) return;
+  const go = (v: View) => {
+    if (fold !== null) return;
+    // Full width: the open layout, unframed, filling the browser. Leaving it lands on the chosen pose.
+    if (v === "full" || full) {
+      if (v === "full" && full) return;
+      const next: Mode = v === "full" ? "open" : v;
+      setFading(true);
+      setTimeout(() => {
+        setFull(v === "full");
+        setPose(next);
+        setMode(next);
+      }, 160);
+      setTimeout(() => setFading(false), 360);
+      return;
+    }
+    const p = v;
+    if (p === pose) return;
     const isInner = (m: Mode) => m === "open" || m === "book";
     if ((pose === "outer" && isInner(p)) || (isInner(pose) && p === "outer")) {
       if (pose === "outer") foldTo(0, 1, p);
@@ -134,9 +163,9 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest("input,textarea")) return;
-      const i = ["1", "2", "3", "4"].indexOf(e.key);
+      const i = ["1", "2", "3", "4", "5"].indexOf(e.key);
       if (i >= 0) go(POSES[i].id);
-      if (e.key === "f" || e.key === "F") go(pose === "outer" ? "open" : "outer");
+      if ((e.key === "f" || e.key === "F") && !full) go(pose === "outer" ? "open" : "outer");
       if (e.key === "g" || e.key === "G") setRegions((r) => !r);
       if (e.key === "0") setZoom((z) => (z === "fit" ? "100" : "fit"));
     };
@@ -148,7 +177,13 @@ export function App() {
   return (
     <div className="flex h-full flex-col bg-[radial-gradient(circle_at_50%_20%,#F7F9FC,#E3E8EF_70%)]">
 
-      <div ref={stage} className={cn("relative min-h-0 flex-1", zoom === "100" ? "overflow-auto" : "overflow-hidden")}>
+      <div ref={stage} className={cn("relative min-h-0 flex-1", zoom === "100" && !full ? "overflow-auto" : "overflow-hidden")}>
+        {full ? (
+          // Full width: no device frame, the app runs edge to edge; the switcher keeps its own column on the right.
+          <motion.div className="absolute inset-y-0 left-0 overflow-hidden bg-white shadow-[1px_0_0_rgba(20,30,50,0.08)]" style={{ right: SWITCHER_W }} animate={{ opacity: fading ? 0 : 1 }} transition={{ duration: 0.16 }}>
+            <Home mode="open" showRegions={regions} width={Math.max(SIZES.open.w, avail.w - SWITCHER_W)} />
+          </motion.div>
+        ) : (
         <div className="flex min-h-full min-w-full items-center justify-center p-6 pr-[140px]" style={zoom === "100" ? { width: devW + 80, height: devH + 80, minWidth: "100%" } : undefined}>
           {fold !== null ? (
             <div className="relative shrink-0" style={{ width: FOLD_SCENE.w * (sClosed + (sOpen - sClosed) * fold), height: FOLD_SCENE.h * (sClosed + (sOpen - sClosed) * fold) }}>
@@ -173,12 +208,13 @@ export function App() {
           </motion.div>
           )}
         </div>
+        )}
 
         {/* Pose switcher: the only control, floating on the right */}
         <div role="radiogroup" aria-label="Device pose" className="absolute right-5 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-1 rounded-[16px] border border-black/5 bg-white/80 p-1.5 shadow-[0_8px_24px_rgba(20,30,50,0.10)] backdrop-blur-md">
           {POSES.map((p, i) => (
-            <button key={p.id} role="radio" aria-checked={pose === p.id} title={`${p.hint} (${i + 1})`} onClick={() => go(p.id)} className={cn("relative flex w-[92px] flex-col items-center gap-1 rounded-[12px] px-2 py-2.5 text-[12px] font-semibold transition-colors", pose === p.id ? "text-[#292C31]" : "text-[#696B6F] hover:text-[#292C31]")}>
-              {pose === p.id && <motion.span layoutId="pose" className="absolute inset-0 rounded-[12px] bg-white shadow-[0_2px_8px_rgba(20,30,50,0.12)]" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+            <button key={p.id} role="radio" aria-checked={(full ? "full" : pose) === p.id} title={`${p.hint} (${i + 1})`} onClick={() => go(p.id)} className={cn("relative flex w-[92px] flex-col items-center gap-1 rounded-[12px] px-2 py-2.5 text-[12px] font-semibold transition-colors", (full ? "full" : pose) === p.id ? "text-[#292C31]" : "text-[#696B6F] hover:text-[#292C31]")}>
+              {(full ? "full" : pose) === p.id && <motion.span layoutId="pose" className="absolute inset-0 rounded-[12px] bg-white shadow-[0_2px_8px_rgba(20,30,50,0.12)]" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
               <span className="relative">{p.icon}</span>
               <span className="relative">{p.label}</span>
             </button>
