@@ -770,6 +770,15 @@ export function Home({ mode, showRegions, ghost, width }: { mode: Mode; showRegi
               {sSecondary}
             </div>
           </>
+        ) : wide ? (
+          // Full width: the main home page as is, every section full width one under another.
+          <>
+            {sTop}
+            <div className="flex flex-col gap-8">
+              {primary}
+              {discover(4)}
+            </div>
+          </>
         ) : (
           <>
             {sTop}
@@ -795,20 +804,9 @@ export function Home({ mode, showRegions, ghost, width }: { mode: Mode; showRegi
                 <RechargeOthers ctx={ctx} />
               </div>
             </div>
-            {wide ? (
-              // Open flat is wider than portrait: Curated and You might like share a row.
-              <div className="mt-8 grid grid-cols-2 items-start gap-x-2">
-                <div className="min-w-0">
-                  <Curated ctx={ctx} />
-                </div>
-                <div className="min-w-0">
-                  <MightLike ctx={ctx} />
-                </div>
-              </div>
-            ) : null}
             <div className="mt-8 flex flex-col gap-8">
-              {!wide && <Curated ctx={ctx} />}
-              {!wide && <MightLike ctx={ctx} fill />}
+              <Curated ctx={ctx} />
+              <MightLike ctx={ctx} fill />
               <Fresh ctx={ctx} />
               <Claim ctx={ctx} />
             </div>
