@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { X } from "lucide-react";
+import { ScanQrCode, X } from "lucide-react";
 import { home } from "@/assets/home";
 import { cn } from "@/utils";
 import { Arrow, CARD, ClipTag, SectionTitle, StatusBar, useDragScroll } from "./ui";
@@ -621,7 +621,17 @@ export function Home({ mode, showRegions, ghost }: { mode: Mode; showRegions: bo
 
   // Toolbar items. Top of the vertical axis is reserved for primary navigation (Close / Back).
   // Rail toolbar keeps only primary navigation (Close). Menu, Search and Scan QR sit on the top row (Top Nav ✅).
-  const toolbar = detail && inner ? [{ label: "Close", icon: <X className="size-5" />, onClick: () => setDetail(null) }] : [];
+  // Search and Scan QR live on the trailing rail (closed / open / book); portrait has no rail, so they stay in its top bar.
+  const railActions = mode !== "portrait" && nav === "Manage" && !pp;
+  const toolbar = [
+    ...(detail && inner ? [{ label: "Close", icon: <X className="size-5" />, onClick: () => setDetail(null) }] : []),
+    ...(railActions
+      ? [
+          { label: "Search", icon: <img src={home("nav-search.svg")} alt="" className="size-[22px]" />, onClick: () => setSearch(true) },
+          { label: "Scan QR", icon: <ScanQrCode className="size-[22px]" strokeWidth={1.75} />, onClick: () => toast("Camera opens to scan a QR code") },
+        ]
+      : []),
+  ];
   const topBar = (
     <header className="flex h-[69px] shrink-0 items-center px-5">
       <button aria-label="Open menu" onClick={() => setMenu(true)} className="rounded-full p-1 hover:bg-black/5">
@@ -630,14 +640,18 @@ export function Home({ mode, showRegions, ghost }: { mode: Mode; showRegions: bo
         </span>
       </button>
       <div className="flex-1" />
-      <button aria-label="Search" onClick={() => setSearch(true)} className="rounded-full p-1 hover:bg-black/5">
-        <span className="flex size-8 items-center justify-center">
-          <img src={home("nav-search.svg")} alt="" className="size-[26.67px]" />
-        </span>
-      </button>
-      <button aria-label="Scan QR" onClick={() => toast("Camera opens to scan a QR code")} className="ml-1 active:opacity-70">
-        <img src={home("nav-scanqr.png")} alt="" className="h-10 w-[100px] object-contain" />
-      </button>
+      {!railActions && (
+        <>
+          <button aria-label="Search" onClick={() => setSearch(true)} className="rounded-full p-1 hover:bg-black/5">
+            <span className="flex size-8 items-center justify-center">
+              <img src={home("nav-search.svg")} alt="" className="size-[26.67px]" />
+            </span>
+          </button>
+          <button aria-label="Scan QR" onClick={() => toast("Camera opens to scan a QR code")} className="ml-1 active:opacity-70">
+            <img src={home("nav-scanqr.png")} alt="" className="h-10 w-[100px] object-contain" />
+          </button>
+        </>
+      )}
     </header>
   );
 
