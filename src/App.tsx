@@ -179,10 +179,25 @@ export function App() {
 
       <div ref={stage} className={cn("relative min-h-0 flex-1", zoom === "100" && !full ? "overflow-auto" : "overflow-hidden")}>
         {full ? (
-          // Full width: no device frame, the app runs edge to edge; the switcher keeps its own column on the right.
-          <motion.div className="absolute inset-y-0 left-0 overflow-hidden bg-white shadow-[1px_0_0_rgba(20,30,50,0.08)]" style={{ right: SWITCHER_W }} animate={{ opacity: fading ? 0 : 1 }} transition={{ duration: 0.16 }}>
-            <Home mode="open" showRegions={regions} width={Math.max(SIZES.open.w, avail.w - SWITCHER_W)} />
-          </motion.div>
+          // Full width: the open iPhone Duo grows to fill the browser, and the app runs end to end on its screen.
+          (() => {
+            const boxW = avail.w - SWITCHER_W - 48;
+            const boxH = avail.h - 48;
+            const s = Math.min(1, boxW / (SIZES.open.w + BEZEL * 2)); // below the phone's own width, scale down instead
+            const dw = boxW / s;
+            const dh = boxH / s;
+            return (
+              <motion.div className="absolute left-6 top-6" style={{ width: dw * s, height: dh * s }} animate={{ opacity: fading ? 0 : 1 }} transition={{ duration: 0.16 }}>
+                <div className="absolute left-0 top-0 origin-top-left" style={{ width: dw, height: dh, transform: `scale(${s})` }}>
+                  <Device finish={finish} pose="open">
+                    <div className="h-full w-full">
+                      <Home mode="open" showRegions={regions} width={dw - BEZEL * 2} />
+                    </div>
+                  </Device>
+                </div>
+              </motion.div>
+            );
+          })()
         ) : (
         <div className="flex min-h-full min-w-full items-center justify-center p-6 pr-[140px]" style={zoom === "100" ? { width: devW + 80, height: devH + 80, minWidth: "100%" } : undefined}>
           {fold !== null ? (

@@ -21,4 +21,4 @@ npm run build:demo    # de-branded single file ("Nexa"), only when a neutral ver
 node scripts/artifact.mjs dist-single/index.html <out.html>   # strip <html>/<head>/<body>; the claude.ai preview uses the branded build
 ```
 
-Shortcuts in the viewer: `1`–`4` poses, `5` full width (open layout edge to edge, no device frame), `F` close/open, `G` reserved regions, `0` fit/100%, `?` HIG notes.
+Shortcuts in the viewer: `1`–`4` poses, `5` full width (the open iPhone Duo grows to fill the window, app end to end inside it), `F` close/open, `G` reserved regions, `0` fit/100%, `?` HIG notes.
