@@ -11,7 +11,8 @@ type State = { tab: string; nav: string; pack: Pack | null; detail: DetailSpec |
 export type PP = Record<string, any> & { step: string; history: string[] };
 
 const startTab = typeof location !== "undefined" ? new URLSearchParams(location.search).get("tab") : null; // ?tab=Finance (review)
-let state: State = { tab: "All", nav: startTab ?? "Manage", pack: null, detail: null, ratio: 0, pp: null, perks: true };
+const INITIAL: State = { tab: "All", nav: startTab ?? "Manage", pack: null, detail: null, ratio: 0, pp: null, perks: true };
+let state: State = { ...INITIAL };
 const subs = new Set<() => void>();
 
 export const store = {
@@ -23,6 +24,11 @@ export const store = {
   /** Scroll position is shared without re-rendering anyone. */
   setRatio(r: number) {
     state.ratio = r;
+  },
+  /** Back to the starting state: Manage tab, top of the page, no flow or sheet open, banners back. */
+  reset() {
+    state = { ...INITIAL, nav: "Manage" };
+    subs.forEach((f) => f());
   },
   subscribe(f: () => void) {
     subs.add(f);

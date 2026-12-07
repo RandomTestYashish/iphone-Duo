@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Home, SIZES, type Mode } from "@/components/Home";
 import { FoldScene, FOLD_SCENE } from "@/components/FoldScene";
 import { cn } from "@/utils";
+import { store } from "@/store";
 
 /**
  * iPhone Duo preview, following Apple's HIG "Designing for iPhone Duo".
@@ -143,6 +144,23 @@ export function App() {
 
 
 
+  // Reset: starting state of the prototype (Open pose, Manage tab, top of page, nothing open).
+  const [resetKey, setResetKey] = useState(0);
+  const reset = () => {
+    cancelAnimationFrame(raf.current);
+    setFold(null);
+    store.reset();
+    setRegions(false);
+    setZoom("fit");
+    setFading(true);
+    setTimeout(() => {
+      setPose("open");
+      setMode("open");
+      setResetKey((k) => k + 1); // remounts the screen: scroll, menus, search and toasts start fresh
+    }, 160);
+    setTimeout(() => setFading(false), 360);
+  };
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest("input,textarea")) return;
@@ -151,6 +169,7 @@ export function App() {
       if (e.key === "f" || e.key === "F") go(pose === "outer" ? "open" : "outer");
       if (e.key === "g" || e.key === "G") setRegions((r) => !r);
       if (e.key === "0") setZoom((z) => (z === "fit" ? "100" : "fit"));
+      if (e.key === "r" || e.key === "R") reset();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -177,7 +196,7 @@ export function App() {
               <Device finish={finish} pose={pose}>
                 <motion.div className="h-full w-full" animate={{ opacity: fading ? 0 : 1, filter: fading ? "blur(6px)" : "blur(0px)" }} transition={{ duration: 0.18 }}>
                   <div style={{ width: SIZES[mode].w, height: SIZES[mode].h }}>
-                    <Home mode={mode} showRegions={regions} />
+                    <Home key={resetKey} mode={mode} showRegions={regions} />
                   </div>
                 </motion.div>
               </Device>
@@ -186,8 +205,9 @@ export function App() {
           )}
         </div>
 
-        {/* Pose switcher: the only control, floating on the right */}
-        <div role="radiogroup" aria-label="Device pose" className="absolute right-5 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-1 rounded-[16px] border border-black/5 bg-white/80 p-1.5 shadow-[0_8px_24px_rgba(20,30,50,0.10)] backdrop-blur-md">
+        {/* Pose switcher and Reset, floating on the right */}
+        <div className="absolute right-5 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-2">
+        <div role="radiogroup" aria-label="Device pose" className="flex flex-col gap-1 rounded-[16px] border border-black/5 bg-white/80 p-1.5 shadow-[0_8px_24px_rgba(20,30,50,0.10)] backdrop-blur-md">
           {POSES.map((p, i) => (
             <button key={p.id} role="radio" aria-checked={pose === p.id} title={`${p.hint} (${i + 1})`} onClick={() => go(p.id)} className={cn("relative flex w-[92px] flex-col items-center gap-1 rounded-[12px] px-2 py-2.5 text-[12px] font-semibold transition-colors", pose === p.id ? "text-[#292C31]" : "text-[#696B6F] hover:text-[#292C31]")}>
               {pose === p.id && <motion.span layoutId="pose" className="absolute inset-0 rounded-[12px] bg-white shadow-[0_2px_8px_rgba(20,30,50,0.12)]" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
@@ -195,6 +215,18 @@ export function App() {
               <span className="relative">{p.label}</span>
             </button>
           ))}
+        </div>
+        <button
+          onClick={reset}
+          title="Reset the prototype to its starting state (R)"
+          className="flex items-center justify-center gap-1.5 rounded-[14px] border border-black/5 bg-white/80 px-3 py-2.5 text-[12px] font-semibold text-[#696B6F] shadow-[0_8px_24px_rgba(20,30,50,0.10)] backdrop-blur-md transition-colors hover:text-[#292C31] active:scale-[0.97]"
+        >
+          <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3.5 10a6.5 6.5 0 1 0 2-4.7" />
+            <path d="M3.5 3.5v3.2h3.2" />
+          </svg>
+          Reset
+        </button>
         </div>
       </div>
     </div>
