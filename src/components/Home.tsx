@@ -361,10 +361,15 @@ function RechargeOthers({ ctx }: { ctx: Ctx }) {
       <SectionTitle className="px-4" tracking={2.76}>
         Recharge for others
       </SectionTitle>
-      <div className="relative mx-auto mt-[6px] aspect-[371/185] w-full max-w-[420px]">
-        <img src={home("rfo.jpg")} alt="Box Office Pack ₹200 · 3 GB/day for 3 days ₹39" className="size-full object-cover" />
-        <button aria-label="Box Office Pack ₹200" onClick={() => ctx.open({ kind: "recharge", tab: "others", preset: 200 })} className="absolute left-[4.6%] top-[7.5%] h-[84%] w-[43%] rounded-[16px] hover:bg-white/10 active:bg-black/10" />
-        <button aria-label="3 GB/day for 3 days ₹39" onClick={() => ctx.open({ kind: "recharge", tab: "others", preset: 39 })} className="absolute left-[52%] top-[7.5%] h-[84%] w-[43%] rounded-[16px] hover:bg-white/10 active:bg-black/10" />
+      <div className="mt-[6px] grid max-w-[400px] grid-cols-2 gap-3 px-4">
+        {[
+          { src: "rfo-1.jpg", t: "Box Office Pack ₹200", preset: 200 },
+          { src: "rfo-2.jpg", t: "3 GB/day for 3 days ₹39", preset: 39 },
+        ].map((c) => (
+          <button key={c.src} aria-label={c.t} onClick={() => ctx.open({ kind: "recharge", tab: "others", preset: c.preset })} className="aspect-square w-full overflow-hidden rounded-[18px] transition-transform hover:-translate-y-0.5 active:scale-[0.98]">
+            <img src={home(c.src)} alt={c.t} draggable={false} className="size-full object-cover" />
+          </button>
+        ))}
       </div>
     </div>
   );
