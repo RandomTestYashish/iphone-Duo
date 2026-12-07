@@ -106,7 +106,7 @@ const TABS = [
 function CategoryTabs({ tab, setTab }: { tab: string; setTab: (t: string) => void }) {
   const ref = useDragScroll<HTMLDivElement>();
   return (
-    <div ref={ref} className="no-scrollbar flex justify-between gap-2 overflow-x-auto px-4 pb-[14px] pt-1">
+    <div ref={ref} className="no-scrollbar flex max-w-[480px] justify-between gap-2 overflow-x-auto px-4 pb-[14px] pt-1">
       {TABS.map((c) => {
         const active = tab === c.label;
         return (
