@@ -97,16 +97,19 @@ function BrandMark({ className }: { className?: string }) {
 
 const TABS = [
   { label: "All", icon: "cat-all-home.svg", w: 24.64, h: 25.6 },
-  { label: "Prepaid", icon: "cat-prepaid.svg", w: 26.67, h: 26.67 },
+  { label: "Wi-Fi", icon: "cat-wifi2.png", w: 28.4, h: 20.6 },
   { label: "Postpaid", icon: "cat-postpaid.svg", w: 21.33, h: 28, tag: true },
-  { label: "Wi-Fi", icon: "cat-wifi.svg", w: 25.5, h: 28 },
-  { label: "Digital TV", icon: "cat-tv.svg", w: 28, h: 28 },
+  { label: "Roaming", icon: "cat-roaming.png", w: 29.4, h: 28.4 },
+  { label: "Bank", icon: "cat-bank.png", w: 29.9, h: 27.3 },
+  { label: "DTH", icon: "cat-dth.png", w: 29.4, h: 28.9 },
+  { label: "Prepaid", icon: "cat-prepaid.svg", w: 26.67, h: 26.67 },
+  { label: "One Airtel", icon: "cat-oneairtel.png", w: 28.4, h: 28.4 },
 ];
 
 function CategoryTabs({ tab, setTab }: { tab: string; setTab: (t: string) => void }) {
   const ref = useDragScroll<HTMLDivElement>();
   return (
-    <div ref={ref} className="no-scrollbar flex max-w-[480px] justify-between gap-2 overflow-x-auto px-4 pb-[14px] pt-1">
+    <div ref={ref} className="no-scrollbar flex justify-start gap-[15px] overflow-x-auto px-4 pb-[14px] pt-1">
       {TABS.map((c) => {
         const active = tab === c.label;
         return (
