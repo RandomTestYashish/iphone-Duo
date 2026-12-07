@@ -9,7 +9,8 @@
     "build:single": "tsc -b && vite build --mode single",
     "build:demo": "tsc -b && vite build --mode demo",
     "preview": "vite preview",
-    "deploy": "bash scripts/deploy.sh"
+    "deploy": "bash scripts/deploy.sh",
+    "build:download": "tsc -b && VITE_NO_WIDE=1 vite build --mode single --outDir dist-download"
   },
   "dependencies": {
     "clsx": "^2.1.1",

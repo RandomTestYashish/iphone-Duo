@@ -19,7 +19,7 @@ const FINISHES = [
   { id: "blue", label: "Ice Blue", body: "linear-gradient(145deg,#cfdbe8,#a9bccf 45%,#dde6ef)", edge: "#8ea2b7" },
 ];
 
-const POSES: { id: Mode; label: string; hint: string; icon: JSX.Element }[] = [
+const ALL_POSES: { id: Mode; label: string; hint: string; icon: JSX.Element }[] = [
   {
     id: "outer",
     label: "Closed",
@@ -74,6 +74,8 @@ const POSES: { id: Mode; label: string; hint: string; icon: JSX.Element }[] = [
     ),
   },
 ];
+// VITE_NO_WIDE=1 builds a copy without the Full width pose (the downloadable HTML).
+const POSES = import.meta.env.VITE_NO_WIDE ? ALL_POSES.filter((p) => p.id !== "wide") : ALL_POSES;
 
 export function App() {
   const initial = (new URLSearchParams(location.search).get("pose") as Mode) || "open";
@@ -165,7 +167,7 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest("input,textarea")) return;
       const i = ["1", "2", "3", "4", "5"].indexOf(e.key);
-      if (i >= 0) go(POSES[i].id);
+      if (i >= 0 && POSES[i]) go(POSES[i].id);
       if (e.key === "f" || e.key === "F") go(pose === "outer" ? "open" : "outer");
       if (e.key === "g" || e.key === "G") setRegions((r) => !r);
       if (e.key === "0") setZoom((z) => (z === "fit" ? "100" : "fit"));
