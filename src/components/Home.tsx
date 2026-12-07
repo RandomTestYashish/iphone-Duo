@@ -469,6 +469,37 @@ function Claim({ ctx }: { ctx: Ctx }) {
   );
 }
 
+/**
+ * Airtel Insider Perks: a floating promo card with a dismiss button. On the rail poses it sits in the
+ * bottom-trailing corner of the content, right beside the vertical bar; in portrait it floats above the
+ * bottom bar. Its width follows the display (outer is narrow, inner is wide).
+ */
+function InsiderPerks({ mode, onOpen, lift }: { mode: Mode; onOpen: () => void; lift: number }) {
+  const w = mode === "outer" ? 108 : mode === "portrait" ? 132 : 124;
+  const right = mode === "portrait" ? 16 : RAIL + 10;
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.9, y: 12 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.9, y: 12 }}
+      transition={{ type: "spring", visualDuration: 0.35, bounce: 0.2 }}
+      className="absolute z-[25] origin-bottom-right"
+      style={{ right, bottom: lift, width: w }}
+    >
+      <button aria-label="Airtel Insider Perks" onClick={onOpen} className="block w-full overflow-hidden rounded-[14px] shadow-[0_8px_24px_rgba(41,44,49,0.22)] active:scale-[0.98]">
+        <img src={home("insider-perks.png")} alt="" draggable={false} className="block aspect-[362/540] w-full scale-[1.025] object-cover" />
+      </button>
+      <button
+        aria-label="Dismiss Insider Perks"
+        onClick={() => store.set({ perks: false })}
+        className="absolute -right-2.5 -top-8 flex size-7 items-center justify-center rounded-full bg-[#696B6F] text-white shadow-[0_2px_6px_rgba(0,0,0,0.2)] hover:bg-[#3E4146]"
+      >
+        <X className="size-4" strokeWidth={2.5} />
+      </button>
+    </motion.div>
+  );
+}
+
 /* ---------------- Controls ---------------- */
 
 const NAV = [
@@ -577,6 +608,7 @@ export function Home({ mode, showRegions, ghost }: { mode: Mode; showRegions: bo
   const detail = useStore((s) => s.detail);
   const pack = useStore((s) => s.pack);
   const pp = useStore((s) => s.pp);
+  const perks = useStore((s) => s.perks);
   const setTab = (t: string) => store.set({ tab: t });
   const setNav = (n: string) => {
     store.setRatio(0);
@@ -802,6 +834,17 @@ export function Home({ mode, showRegions, ghost }: { mode: Mode; showRegions: bo
       ) : (
         <Rail nav={nav} setNav={setNav} toolbar={toolbar} />
       )}
+
+      <AnimatePresence>
+        {perks && nav === "Manage" && !pp && !detail && (
+          <InsiderPerks
+            key="perks"
+            mode={mode}
+            lift={mode === "portrait" ? (navHidden ? 28 : 116) : 24}
+            onOpen={() => setDetail({ kind: "info", title: "Airtel Insider Perks", body: "Exclusive deals from Cinépolis, Croma and more, unlocked with your Airtel plan.", img: "insider-perks.png", cta: "Explore perks" })}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Folding region: kept clear when partially folded */}
       {mode === "book" && <div className="pointer-events-none absolute inset-y-0 z-[35] bg-[linear-gradient(90deg,#EEF1F5,#E2E6EC_50%,#EEF1F5)]" style={{ left: w / 2 - FOLD / 2, width: FOLD }} />}
