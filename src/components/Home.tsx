@@ -828,11 +828,11 @@ export function Home({ mode, showRegions, ghost, width }: { mode: Mode; showRegi
 
   if (pp) {
     body =
-      mode === "outer" ? (
+      mode === "outer" || mode === "wide" ? (
         <div className="absolute inset-y-0 left-0 overflow-hidden" style={{ right: RAIL }}>
           <PostpaidFlow ghost={ghost} />
         </div>
-      ) : inner || mode === "wide" ? (
+      ) : inner ? (
         <PostpaidSplit leadW={lead} trailX={trailX} trailW={trailW} ghost={ghost} />
       ) : (
         <div className="absolute inset-x-0 bottom-0 top-[44px] overflow-hidden">
