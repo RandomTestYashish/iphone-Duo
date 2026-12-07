@@ -25,7 +25,8 @@ import { ScrollYProvider, StickyTop, useHeroEase, useScrollChrome } from "./chro
  * Sections are fluid (no fixed widths), so the same components fill every pose.
  */
 
-export type Mode = "outer" | "open" | "book" | "portrait";
+/** "wide": the open inner display showing one full-width page (no split view), controls on the rail. */
+export type Mode = "outer" | "open" | "book" | "portrait" | "wide";
 export type Ctx = { open: (d: DetailSpec) => void; toast: (t: string) => void; pack: Pack | null };
 export type { Pack };
 
@@ -35,6 +36,7 @@ export const SIZES: Record<Mode, { w: number; h: number }> = {
   open: { w: 976, h: 680 },
   book: { w: 976, h: 680 },
   portrait: { w: 680, h: 976 },
+  wide: { w: 976, h: 680 },
 };
 export const RAIL = 64;
 export const FOLD = 26; // folding region excluded at the centre when partially folded
@@ -755,10 +757,11 @@ export function Home({ mode, showRegions, ghost, width }: { mode: Mode; showRegi
       </>
     );
   } else {
-    // Inner display in portrait: horizontal bars.
+    // One full-width page: the inner display in portrait (horizontal bars), or open flat in "wide" (rail on the side).
+    const wide = mode === "wide";
     body = (
       <>
-      <div key={nav} ref={scroller} onScroll={onScroll} className="no-scrollbar absolute inset-0 overflow-y-auto overflow-x-hidden pb-[150px] pt-[44px]">
+      <div key={nav} ref={scroller} onScroll={onScroll} className={cn("no-scrollbar absolute inset-y-0 left-0 overflow-y-auto overflow-x-hidden", wide ? "pb-10 pt-[6px]" : "pb-[150px] pt-[44px]")} style={{ right: wide ? RAIL : 0 }}>
         {other ? (
           <>
             {sTop}
@@ -792,16 +795,27 @@ export function Home({ mode, showRegions, ghost, width }: { mode: Mode; showRegi
                 <RechargeOthers ctx={ctx} />
               </div>
             </div>
+            {wide ? (
+              // Open flat is wider than portrait: Curated and You might like share a row.
+              <div className="mt-8 grid grid-cols-2 items-start gap-x-2">
+                <div className="min-w-0">
+                  <Curated ctx={ctx} />
+                </div>
+                <div className="min-w-0">
+                  <MightLike ctx={ctx} />
+                </div>
+              </div>
+            ) : null}
             <div className="mt-8 flex flex-col gap-8">
-              <Curated ctx={ctx} />
-              <MightLike ctx={ctx} fill />
+              {!wide && <Curated ctx={ctx} />}
+              {!wide && <MightLike ctx={ctx} fill />}
               <Fresh ctx={ctx} />
               <Claim ctx={ctx} />
             </div>
           </>
         )}
       </div>
-      {fab && !navHidden && <div className="absolute inset-x-0 bottom-[116px] z-20 flex justify-center">{fab}</div>}
+      {fab && (wide ? <div className="absolute bottom-6 left-0 z-20 flex justify-center" style={{ right: RAIL }}>{fab}</div> : !navHidden && <div className="absolute inset-x-0 bottom-[116px] z-20 flex justify-center">{fab}</div>)}
       </>
     );
   }
@@ -812,7 +826,7 @@ export function Home({ mode, showRegions, ghost, width }: { mode: Mode; showRegi
         <div className="absolute inset-y-0 left-0 overflow-hidden" style={{ right: RAIL }}>
           <PostpaidFlow ghost={ghost} />
         </div>
-      ) : inner ? (
+      ) : inner || mode === "wide" ? (
         <PostpaidSplit leadW={lead} trailX={trailX} trailW={trailW} ghost={ghost} />
       ) : (
         <div className="absolute inset-x-0 bottom-0 top-[44px] overflow-hidden">
@@ -908,6 +922,7 @@ function Regions({ mode }: { mode: Mode }) {
         </>
       )}
       {mode === "portrait" && <span className={cn(tag, "left-1/2 top-[48px] -translate-x-1/2")}>Inner display in portrait · horizontal bars</span>}
+      {mode === "wide" && <span className={cn(tag, "left-3 top-[6px]")}>Inner display open · one full-width page</span>}
     </div>
   );
 }

@@ -11,7 +11,6 @@ import { cn } from "@/utils";
  */
 
 const BEZEL = 10;
-const SWITCHER_W = 128; // column kept for the pose switcher in the full-width view
 const FINISHES = [
   { id: "titanium", label: "Natural Titanium", body: "linear-gradient(145deg,#d9d6d0,#b9b5ad 45%,#e4e1db)", edge: "#a7a39b" },
   { id: "black", label: "Black Titanium", body: "linear-gradient(145deg,#4a4a4d,#2a2a2d 45%,#545457)", edge: "#1f1f21" },
@@ -19,8 +18,7 @@ const FINISHES = [
   { id: "blue", label: "Ice Blue", body: "linear-gradient(145deg,#cfdbe8,#a9bccf 45%,#dde6ef)", edge: "#8ea2b7" },
 ];
 
-type View = Mode | "full";
-const POSES: { id: View; label: string; hint: string; icon: JSX.Element }[] = [
+const POSES: { id: Mode; label: string; hint: string; icon: JSX.Element }[] = [
   {
     id: "outer",
     label: "Closed",
@@ -64,9 +62,9 @@ const POSES: { id: View; label: string; hint: string; icon: JSX.Element }[] = [
     ),
   },
   {
-    id: "full",
+    id: "wide",
     label: "Full width",
-    hint: "Open layout stretched across the whole browser window, edge to edge",
+    hint: "Inner display open · one full-width home page instead of the split view",
     icon: (
       <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         <path d="M2.5 7V3.5h4M17.5 7V3.5h-4M2.5 13v3.5h4M17.5 13v3.5h-4" />
@@ -77,9 +75,8 @@ const POSES: { id: View; label: string; hint: string; icon: JSX.Element }[] = [
 ];
 
 export function App() {
-  const initial = (new URLSearchParams(location.search).get("pose") as View) || "open";
-  const [full, setFull] = useState(initial === "full");
-  const [pose, setPose] = useState<Mode>(initial !== "full" && SIZES[initial] ? initial : "open");
+  const initial = (new URLSearchParams(location.search).get("pose") as Mode) || "open";
+  const [pose, setPose] = useState<Mode>(SIZES[initial] ? initial : "open");
   const [mode, setMode] = useState<Mode>(pose);
   const [fading, setFading] = useState(false);
   const [regions, setRegions] = useState(false);
@@ -129,24 +126,10 @@ export function App() {
     raf.current = requestAnimationFrame(tick);
   };
 
-  const go = (v: View) => {
+  const go = (p: Mode) => {
     if (fold !== null) return;
-    // Full width: the open layout, unframed, filling the browser. Leaving it lands on the chosen pose.
-    if (v === "full" || full) {
-      if (v === "full" && full) return;
-      const next: Mode = v === "full" ? "open" : v;
-      setFading(true);
-      setTimeout(() => {
-        setFull(v === "full");
-        setPose(next);
-        setMode(next);
-      }, 160);
-      setTimeout(() => setFading(false), 360);
-      return;
-    }
-    const p = v;
     if (p === pose) return;
-    const isInner = (m: Mode) => m === "open" || m === "book";
+    const isInner = (m: Mode) => m === "open" || m === "book" || m === "wide";
     if ((pose === "outer" && isInner(p)) || (isInner(pose) && p === "outer")) {
       if (pose === "outer") foldTo(0, 1, p);
       else foldTo(1, 0, "outer");
@@ -165,7 +148,7 @@ export function App() {
       if ((e.target as HTMLElement).closest("input,textarea")) return;
       const i = ["1", "2", "3", "4", "5"].indexOf(e.key);
       if (i >= 0) go(POSES[i].id);
-      if ((e.key === "f" || e.key === "F") && !full) go(pose === "outer" ? "open" : "outer");
+      if (e.key === "f" || e.key === "F") go(pose === "outer" ? "open" : "outer");
       if (e.key === "g" || e.key === "G") setRegions((r) => !r);
       if (e.key === "0") setZoom((z) => (z === "fit" ? "100" : "fit"));
     };
@@ -177,28 +160,7 @@ export function App() {
   return (
     <div className="flex h-full flex-col bg-[radial-gradient(circle_at_50%_20%,#F7F9FC,#E3E8EF_70%)]">
 
-      <div ref={stage} className={cn("relative min-h-0 flex-1", zoom === "100" && !full ? "overflow-auto" : "overflow-hidden")}>
-        {full ? (
-          // Full width: the open iPhone Duo grows to fill the browser, and the app runs end to end on its screen.
-          (() => {
-            const boxW = avail.w - SWITCHER_W - 48;
-            const boxH = avail.h - 48;
-            const s = Math.min(1, boxW / (SIZES.open.w + BEZEL * 2)); // below the phone's own width, scale down instead
-            const dw = boxW / s;
-            const dh = boxH / s;
-            return (
-              <motion.div className="absolute left-6 top-6" style={{ width: dw * s, height: dh * s }} animate={{ opacity: fading ? 0 : 1 }} transition={{ duration: 0.16 }}>
-                <div className="absolute left-0 top-0 origin-top-left" style={{ width: dw, height: dh, transform: `scale(${s})` }}>
-                  <Device finish={finish} pose="open">
-                    <div className="h-full w-full">
-                      <Home mode="open" showRegions={regions} width={dw - BEZEL * 2} />
-                    </div>
-                  </Device>
-                </div>
-              </motion.div>
-            );
-          })()
-        ) : (
+      <div ref={stage} className={cn("relative min-h-0 flex-1", zoom === "100" ? "overflow-auto" : "overflow-hidden")}>
         <div className="flex min-h-full min-w-full items-center justify-center p-6 pr-[140px]" style={zoom === "100" ? { width: devW + 80, height: devH + 80, minWidth: "100%" } : undefined}>
           {fold !== null ? (
             <div className="relative shrink-0" style={{ width: FOLD_SCENE.w * (sClosed + (sOpen - sClosed) * fold), height: FOLD_SCENE.h * (sClosed + (sOpen - sClosed) * fold) }}>
@@ -223,13 +185,12 @@ export function App() {
           </motion.div>
           )}
         </div>
-        )}
 
         {/* Pose switcher: the only control, floating on the right */}
         <div role="radiogroup" aria-label="Device pose" className="absolute right-5 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-1 rounded-[16px] border border-black/5 bg-white/80 p-1.5 shadow-[0_8px_24px_rgba(20,30,50,0.10)] backdrop-blur-md">
           {POSES.map((p, i) => (
-            <button key={p.id} role="radio" aria-checked={(full ? "full" : pose) === p.id} title={`${p.hint} (${i + 1})`} onClick={() => go(p.id)} className={cn("relative flex w-[92px] flex-col items-center gap-1 rounded-[12px] px-2 py-2.5 text-[12px] font-semibold transition-colors", (full ? "full" : pose) === p.id ? "text-[#292C31]" : "text-[#696B6F] hover:text-[#292C31]")}>
-              {(full ? "full" : pose) === p.id && <motion.span layoutId="pose" className="absolute inset-0 rounded-[12px] bg-white shadow-[0_2px_8px_rgba(20,30,50,0.12)]" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+            <button key={p.id} role="radio" aria-checked={pose === p.id} title={`${p.hint} (${i + 1})`} onClick={() => go(p.id)} className={cn("relative flex w-[92px] flex-col items-center gap-1 rounded-[12px] px-2 py-2.5 text-[12px] font-semibold transition-colors", pose === p.id ? "text-[#292C31]" : "text-[#696B6F] hover:text-[#292C31]")}>
+              {pose === p.id && <motion.span layoutId="pose" className="absolute inset-0 rounded-[12px] bg-white shadow-[0_2px_8px_rgba(20,30,50,0.12)]" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
               <span className="relative">{p.icon}</span>
               <span className="relative">{p.label}</span>
             </button>
@@ -265,7 +226,7 @@ function Device({ finish, pose, children }: { finish: (typeof FINISHES)[number];
       <span className="absolute -top-[3px] right-[90px] h-[4px] w-[52px] rounded-t-[2px]" style={{ background: finish.edge }} />
       <span className="absolute -top-[3px] right-[150px] h-[4px] w-[34px] rounded-t-[2px]" style={{ background: finish.edge }} />
       {/* hinge knuckles when open in landscape */}
-      {(pose === "open" || book) && (
+      {(pose === "open" || pose === "wide" || book) && (
         <>
           <span className="absolute left-1/2 top-[-3px] h-[6px] w-[26px] -translate-x-1/2 rounded-full" style={{ background: finish.edge }} />
           <span className="absolute bottom-[-3px] left-1/2 h-[6px] w-[26px] -translate-x-1/2 rounded-full" style={{ background: finish.edge }} />
