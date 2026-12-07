@@ -368,7 +368,7 @@ function RechargeOthers({ ctx }: { ctx: Ctx }) {
   );
 }
 
-function MightLike({ ctx }: { ctx: Ctx }) {
+function MightLike({ ctx, fill }: { ctx: Ctx; fill?: boolean }) {
   const ref = useDragScroll<HTMLDivElement>();
   const items = [
     { src: "like-1.png", t: "Get a free SIM!", d: "Add a loved one to your family plan." },
@@ -378,9 +378,9 @@ function MightLike({ ctx }: { ctx: Ctx }) {
   return (
     <div className="flex flex-col gap-3">
       <SectionTitle className="px-5">you might like</SectionTitle>
-      <div ref={ref} className="no-scrollbar flex gap-4 overflow-x-auto px-5">
+      <div ref={ref} className={cn("no-scrollbar gap-4 px-5", fill ? "grid grid-cols-3" : "flex overflow-x-auto")}>
         {items.map((c) => (
-          <button key={c.src} onClick={() => ctx.open({ kind: "info", title: c.t, body: c.d, img: c.src, cta: "Get yours" })} className="h-[240px] w-[160px] shrink-0 overflow-hidden rounded-[16px] transition-transform hover:-translate-y-0.5 active:scale-[0.98]">
+          <button key={c.src} onClick={() => ctx.open({ kind: "info", title: c.t, body: c.d, img: c.src, cta: "Get yours" })} className={cn("overflow-hidden rounded-[16px] transition-transform hover:-translate-y-0.5 active:scale-[0.98]", fill ? "aspect-[2/3] w-full" : "h-[240px] w-[160px] shrink-0")}>
             <img src={home(c.src)} alt="" draggable={false} className="size-full object-cover" />
           </button>
         ))}
@@ -390,42 +390,27 @@ function MightLike({ ctx }: { ctx: Ctx }) {
 }
 
 function Fresh({ ctx }: { ctx: Ctx }) {
+  const ref = useDragScroll<HTMLDivElement>();
   const cards = [
     { src: "fresh-1.png", t: "Get ₹100 back", d: "Pay bills via UPI and get ₹100 cashback." },
     { src: "fresh-2.png", t: "Watch CN Classics", d: "Add CN Classics on channel 445 for ₹59/month." },
     { src: "fresh-3.png", t: "Your Safety Report is ready", d: "See spam calls and fraud links blocked this month." },
   ];
-  const [active, setActive] = useState(1);
-  const [paused, setPaused] = useState(false);
-  useEffect(() => {
-    if (paused) return;
-    const t = setInterval(() => setActive((a) => (a + 1) % 3), 4200);
-    return () => clearInterval(t);
-  }, [paused]);
-  const order = [(active + 2) % 3, active, (active + 1) % 3];
+  const [active, setActive] = useState(0);
   return (
-    <div className="flex flex-col gap-4" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+    <div className="flex flex-col gap-4">
       <SectionTitle className="px-4">featuring fresh</SectionTitle>
-      <div className="flex h-[306px] items-center justify-center gap-4 overflow-hidden">
-        {order.map((k) => {
-          const isActive = k === active;
-          return (
-            <motion.button
-              layout
-              key={cards[k].src}
-              transition={{ type: "spring", stiffness: 260, damping: 30 }}
-              onClick={() => (isActive ? ctx.open({ kind: "info", title: cards[k].t, body: cards[k].d, img: cards[k].src, cta: "Add now" }) : setActive(k))}
-              className="shrink-0"
-              style={{ width: isActive ? 300 : 264, height: isActive ? 306 : 274 }}
-            >
-              <img src={home(cards[k].src)} alt={cards[k].t} draggable={false} className="size-full" />
-            </motion.button>
-          );
-        })}
+      <div ref={ref} onScroll={(e) => setActive(Math.round(e.currentTarget.scrollLeft / 280))} className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto px-4">
+        {cards.map((c) => (
+          <button key={c.src} onClick={() => ctx.open({ kind: "info", title: c.t, body: c.d, img: c.src, cta: "Add now" })} className="h-[274px] w-[264px] shrink-0 snap-start active:scale-[0.99]">
+            <img src={home(c.src)} alt={c.t} draggable={false} className="size-full" />
+          </button>
+        ))}
+        <span className="w-px shrink-0" />
       </div>
       <div className="flex justify-center gap-1.5">
         {cards.map((_, k) => (
-          <button key={k} aria-label={`Show card ${k + 1}`} onClick={() => setActive(k)} className={cn("h-1.5 rounded-full transition-all", k === active ? "w-4 bg-[#292C31]" : "w-1.5 bg-[#CDD3DD]")} />
+          <span key={k} className={cn("h-1.5 rounded-full", k === Math.min(active, cards.length - 1) ? "w-4 bg-[#292C31]" : "w-1.5 bg-[#CDD3DD]")} />
         ))}
       </div>
     </div>
@@ -742,20 +727,27 @@ export function Home({ mode, showRegions, ghost }: { mode: Mode; showRegions: bo
             <div className="mt-8">
               <MyServices ctx={ctx} />
             </div>
-            <div className="mt-8 grid grid-cols-2 gap-x-2">
+            {/* Paired rows of similar height, so neither column leaves a hole beside the other */}
+            <div className="mt-8 grid grid-cols-2 items-start gap-x-2">
               <div className="flex min-w-0 flex-col gap-8">
                 <ManageServices ctx={ctx} />
-                <Explore ctx={ctx} />
                 <TilesRow ctx={ctx} />
               </div>
-              <div className="flex min-w-0 flex-col gap-8">
+              <div className="min-w-0">
                 <BuyProducts ctx={ctx} cols={3} />
-                <Curated ctx={ctx} />
+              </div>
+            </div>
+            <div className="mt-8 grid grid-cols-2 items-start gap-x-2">
+              <div className="min-w-0">
+                <Explore ctx={ctx} />
+              </div>
+              <div className="min-w-0">
                 <RechargeOthers ctx={ctx} />
               </div>
             </div>
             <div className="mt-8 flex flex-col gap-8">
-              <MightLike ctx={ctx} />
+              <Curated ctx={ctx} />
+              <MightLike ctx={ctx} fill />
               <Fresh ctx={ctx} />
               <Claim ctx={ctx} />
             </div>
