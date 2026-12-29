@@ -61,7 +61,7 @@ function GridTile({ label, img, tag, onClick }: { label: string; img: string; ta
   );
 }
 
-function IconAction({ label, icon, highlight, onClick }: { label: string; icon?: string; highlight?: boolean; onClick: () => void }) {
+function IconAction({ label, icon, highlight, small, onClick }: { label: string; icon?: string; highlight?: boolean; small?: boolean; onClick: () => void }) {
   return (
     <button onClick={onClick} className="group flex min-w-0 flex-col items-center gap-2 active:scale-95">
       <span className="relative size-[60px] drop-shadow-[0_5px_2.81px_rgba(143,165,227,0.2)] transition-transform group-hover:-translate-y-0.5">
@@ -83,7 +83,7 @@ function IconAction({ label, icon, highlight, onClick }: { label: string; icon?:
           </span>
         )}
       </span>
-      <span className="w-[74px] text-center text-[11px] font-medium leading-[14px] text-[#292C31]">{label}</span>
+      <span className={cn("w-full max-w-[74px] text-center font-medium text-[#292C31]", small ? "text-[9.5px] leading-[12px]" : "text-[11px] leading-[14px]")}>{label}</span>
     </button>
   );
 }
@@ -267,7 +267,7 @@ function BuyProducts({ ctx, cols }: { ctx: Ctx; cols: number }) {
   );
 }
 
-function ManageServices({ ctx }: { ctx: Ctx }) {
+function ManageServices({ ctx, compact }: { ctx: Ctx; compact?: boolean }) {
   const items = [
     { l: "Recharge", i: "ms-recharge.svg", hl: true },
     { l: "Pay Bills", i: "ms-paybill.svg" },
@@ -276,14 +276,16 @@ function ManageServices({ ctx }: { ctx: Ctx }) {
     { l: "My Wi-Fi", i: "ms-wifi.svg" },
     { l: "Upgrade to Postpaid", i: "ms-upgrade.svg" },
     { l: "Manage Family", i: "ms-family.svg" },
+    { l: "DTH Recharge", i: "cat-dth.png" },
+    { l: "Bank & UPI", i: "cat-bank.png" },
     { l: "More", i: undefined },
   ];
   return (
     <div className="flex flex-col gap-4 px-4">
       <SectionTitle>Manage services</SectionTitle>
-      <div className="grid grid-cols-4 justify-items-center gap-y-4">
+      <div className="grid grid-cols-5 justify-items-center gap-y-4">
         {items.map((a) => (
-          <IconAction key={a.l} label={a.l} icon={a.i} highlight={"hl" in a} onClick={() => (a.l === "Recharge" ? ctx.open({ kind: "recharge", tab: "popular" }) : ctx.open({ kind: "info", title: a.l, body: `Manage “${a.l}” for 9876543210.`, cta: "Continue" }))} />
+          <IconAction key={a.l} label={a.l} icon={a.i} small={compact} highlight={"hl" in a} onClick={() => (a.l === "Recharge" ? ctx.open({ kind: "recharge", tab: "popular" }) : ctx.open({ kind: "info", title: a.l, body: `Manage “${a.l}” for 9876543210.`, cta: "Continue" }))} />
         ))}
       </div>
     </div>
@@ -357,18 +359,22 @@ function TilesRow({ ctx }: { ctx: Ctx }) {
   );
 }
 
+const RFO = [
+  { src: "rfo-1.jpg", t: "Box Office Pack ₹200", preset: 200 },
+  { src: "rfo-2.jpg", t: "3 GB/day for 3 days ₹39", preset: 39 },
+];
+
 function RechargeOthers({ ctx }: { ctx: Ctx }) {
+  const ref = useDragScroll<HTMLDivElement>();
+  useLoop(ref, RFO.length);
   return (
     <div className="px-1">
       <SectionTitle className="px-4" tracking={2.76}>
         Recharge for others
       </SectionTitle>
-      <div className="mt-[6px] grid max-w-[400px] grid-cols-2 gap-3 px-4">
-        {[
-          { src: "rfo-1.jpg", t: "Box Office Pack ₹200", preset: 200 },
-          { src: "rfo-2.jpg", t: "3 GB/day for 3 days ₹39", preset: 39 },
-        ].map((c) => (
-          <button key={c.src} aria-label={c.t} onClick={() => ctx.open({ kind: "recharge", tab: "others", preset: c.preset })} className="aspect-square w-full overflow-hidden rounded-[18px] transition-transform hover:-translate-y-0.5 active:scale-[0.98]">
+      <div ref={ref} className="no-scrollbar mt-[6px] flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4">
+        {loopItems(RFO).map(({ it: c, key }) => (
+          <button key={key} aria-label={c.t} onClick={() => ctx.open({ kind: "recharge", tab: "others", preset: c.preset })} className="size-[176px] shrink-0 snap-start overflow-hidden rounded-[18px] transition-transform hover:-translate-y-0.5 active:scale-[0.98]">
             <img src={home(c.src)} alt={c.t} draggable={false} className="size-full object-cover" />
           </button>
         ))}
@@ -612,6 +618,16 @@ const MenuIcon = () => <img src={home("nav-menu.svg")} alt="" className="h-[11.4
 /* ---------------- Screen ---------------- */
 
 /** `width` overrides the display width (the full-width browser view stretches the open layout end to end). */
+/** Info-card titles that are really "buy a new connection": they open the Postpaid/Prepaid journey. */
+const JOURNEY: Record<string, "postpaid" | "prepaid"> = {
+  Postpaid: "postpaid",
+  "Fast Lane Postpaid": "postpaid",
+  "Upgrade to Postpaid": "postpaid",
+  "New Connections": "postpaid",
+  "New Prepaid": "prepaid",
+  "Prepaid SIM": "prepaid",
+};
+
 export function Home({ mode: pose, showRegions, ghost, width }: { mode: Mode; showRegions: boolean; ghost?: boolean; width?: number }) {
   // The open phone shows one stretched, full-width screen (no split view).
   const mode: Mode = pose === "open" ? "wide" : pose;
@@ -635,7 +651,13 @@ export function Home({ mode: pose, showRegions, ghost, width }: { mode: Mode; sh
   const leadRef = useRef<HTMLDivElement>(null);
 
   const toast = (t: string) => setToast({ id: Date.now(), t });
-  const ctx: Ctx = { open: setDetail, toast, pack };
+  // Every button that sells a new Postpaid or Prepaid connection starts the full journey, not an info card.
+  const openDetail = (d: DetailSpec | null) => {
+    const k = d?.kind === "info" ? JOURNEY[d.title] : undefined;
+    if (k) { setDetail(null); return openPostpaid(undefined, k); }
+    setDetail(d);
+  };
+  const ctx: Ctx = { open: openDetail, toast, pack };
   const inner = mode === "book";
   const w = width ?? SIZES[mode].w;
   // Pane geometry on the inner display (landscape). Fully open: narrower leading pane.
@@ -721,7 +743,7 @@ export function Home({ mode: pose, showRegions, ghost, width }: { mode: Mode; sh
   );
 
   // Finance / Family / Ask Us: each tab gives a top, a primary part and a secondary part.
-  const tabCtx: TabCtx = { open: setDetail, toast, menu: () => setMenu(true) };
+  const tabCtx: TabCtx = { open: openDetail, toast, menu: () => setMenu(true) };
   const other: TabScreen | null = manage ? null : nav === "Finance" ? financeScreen(tabCtx) : nav === "Family" ? familyScreen(tabCtx) : askUsScreen(tabCtx);
   // Homepage scroll interaction (top nav leaves, tabs pin and shrink, bottom nav follows the scroll).
   const chrome = useScrollChrome(inner ? leadRef : scroller, [mode, nav, !!pp]);
@@ -798,7 +820,7 @@ export function Home({ mode: pose, showRegions, ghost, width }: { mode: Mode; sh
             {/* Paired rows of similar height, so neither column leaves a hole beside the other */}
             <div className="mt-8 grid grid-cols-2 items-start gap-x-2">
               <div className="flex min-w-0 flex-col gap-8">
-                <ManageServices ctx={ctx} />
+                <ManageServices ctx={ctx} compact />
                 <TilesRow ctx={ctx} />
               </div>
               <div className="min-w-0">
@@ -887,8 +909,8 @@ export function Home({ mode: pose, showRegions, ghost, width }: { mode: Mode; sh
           />
         )}
       </DetailPanel>
-      <Drawer open={menu} onClose={() => setMenu(false)} toast={toast} open2={(d) => { setMenu(false); setTimeout(() => setDetail(d), 220); }} />
-      <SearchOverlay open={search} onClose={() => setSearch(false)} onPick={(d) => { setSearch(false); setDetail(d); }} />
+      <Drawer open={menu} onClose={() => setMenu(false)} toast={toast} open2={(d) => { setMenu(false); setTimeout(() => openDetail(d), 220); }} />
+      <SearchOverlay open={search} onClose={() => setSearch(false)} onPick={(d) => { setSearch(false); openDetail(d); }} />
       <Toast msg={toastMsg} onDone={() => setToast(null)} area={inner ? { left: trailX, width: trailW } : null} bottom={mode === "portrait" ? 104 : 24} />
     </div>
   );
