@@ -1571,9 +1571,11 @@ export function PostpaidFlow({ ghost }: { ghost?: boolean }) {
   const keyboard = kbField && kbField.key !== "upi" && <Keyboard kind={kbField.kb} suggestion={suggestion} onSuggestion={() => suggestion && set({ [kbField.key]: suggestion })} />;
   const special = pp.step === "sms" ? <SmsCompose pp={pp} /> : pp.step === "upi" ? <UpiPin pp={pp} /> : pp.step === "camera" ? <CameraKyc pp={pp} /> : null;
 
+  // Back stays above a sheet's backdrop so it always works (it closes the sheet first).
+  const dimmed = step.kind === "sheet" || !!pp.sheet;
   const Header = (
-    <div className="flex h-12 shrink-0 items-center px-3">
-      <button aria-label="Back" onClick={back} className="rounded-full p-1.5 hover:bg-black/5">
+    <div className="relative z-[45] flex h-12 shrink-0 items-center px-3">
+      <button aria-label="Back" onClick={back} className={cn("rounded-full p-1.5", dimmed ? "bg-white shadow" : "hover:bg-black/5")}>
         <ChevronLeft className="size-6" />
       </button>
     </div>

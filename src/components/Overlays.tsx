@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, ChevronDown, ChevronRight, Loader2, Search, X } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Loader2, Search, X } from "lucide-react";
 import { home } from "@/assets/home";
 import { cn } from "@/utils";
 import type { Pack } from "@/store";
@@ -222,6 +222,9 @@ export function Drawer({ open, onClose, toast, open2 }: { open: boolean; onClose
             onDragEnd={(_, i) => (i.offset.x < -90 || i.velocity.x < -500) && onClose()}
             className="no-scrollbar absolute inset-y-0 left-0 z-50 w-[329px] overflow-y-auto bg-white pb-10 pt-[56px] shadow-[8px_0_32px_rgba(0,0,0,0.18)]"
           >
+            <button aria-label="Back" onClick={onClose} className="absolute left-3 top-3 rounded-full p-1.5 hover:bg-black/5">
+              <ChevronLeft className="size-6 text-[#292C31]" />
+            </button>
             <div className="flex flex-col items-center gap-2">
               <div className="relative flex size-[88px] items-center justify-center p-2">
                 <img src={home("hm-progress.svg")} alt="" className="absolute inset-[-2.06%] size-[104.12%] max-w-none" />
