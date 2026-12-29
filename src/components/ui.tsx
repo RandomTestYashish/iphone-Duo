@@ -90,9 +90,10 @@ export function useDragScroll<T extends HTMLElement>() {
 /**
  * Endless horizontal row: render the items LOOP_COPIES times in the scroller and pass n (items per copy).
  * The row starts on the middle copy and quietly jumps by one copy near either end, so it never runs out.
- * Returns the index (0..n-1) of the item at the leading edge, for dots.
+ * It also slides on its own every few seconds. Returns the index (0..n-1) of the item at the leading edge, for dots.
  */
 export const LOOP_COPIES = 5;
+const AUTO_MS = 3500;
 export function useLoop(ref: React.RefObject<HTMLElement | null>, n: number) {
   const [index, setIndex] = useState(0);
   useLayoutEffect(() => {
@@ -115,7 +116,30 @@ export function useLoop(ref: React.RefObject<HTMLElement | null>, n: number) {
     });
     ro.observe(el);
     el.addEventListener("scroll", onScroll, { passive: true });
-    return () => { el.removeEventListener("scroll", onScroll); ro.disconnect(); };
+
+    // Auto slide: one banner every few seconds. Pauses while hovered and for a while after a swipe.
+    let hover = false, touched = 0;
+    const enter = () => (hover = true), leave = () => (hover = false), touch = () => (touched = Date.now());
+    el.addEventListener("pointerenter", enter);
+    el.addEventListener("pointerleave", leave);
+    for (const t of ["pointerdown", "wheel", "touchstart"]) el.addEventListener(t, touch, { passive: true });
+    const still = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = still
+      ? 0
+      : window.setInterval(() => {
+          if (hover || Date.now() - touched < 5000 || document.hidden || !w) return;
+          const pitch = w / n;
+          if (el.scrollLeft + pitch >= w * 3) el.scrollLeft -= w; // wrap first, so the slide is never cut short
+          el.scrollTo({ left: (Math.round(el.scrollLeft / pitch) + 1) * pitch, behavior: "smooth" });
+        }, AUTO_MS);
+    return () => {
+      el.removeEventListener("scroll", onScroll);
+      el.removeEventListener("pointerenter", enter);
+      el.removeEventListener("pointerleave", leave);
+      for (const t of ["pointerdown", "wheel", "touchstart"]) el.removeEventListener(t, touch);
+      window.clearInterval(timer);
+      ro.disconnect();
+    };
   }, [ref, n]);
   return index;
 }
