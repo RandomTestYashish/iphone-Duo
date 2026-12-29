@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ScanQrCode, X } from "lucide-react";
 import { home } from "@/assets/home";
 import { cn } from "@/utils";
-import { Arrow, CARD, ClipTag, SectionTitle, StatusBar, useDragScroll } from "./ui";
+import { Arrow, CARD, ClipTag, SectionTitle, StatusBar, loopItems, useDragScroll, useLoop } from "./ui";
 import { Detail, DetailPanel, Drawer, SearchOverlay, Toast, type DetailSpec } from "./Overlays";
 import { store, useStore, type Pack } from "@/store";
 import { askUsScreen, familyScreen, financeScreen, type TabCtx, type TabScreen } from "./Tabs";
@@ -323,21 +323,20 @@ function Explore({ ctx }: { ctx: Ctx }) {
 
 function Curated({ ctx }: { ctx: Ctx }) {
   const ref = useDragScroll<HTMLDivElement>();
-  const [i, setI] = useState(0);
   const items = [
     { src: "cur-1.png", t: "Refer Wi-Fi", d: "Get ₹300 off on your next bill when a friend gets Wi-Fi." },
     { src: "cur-2.png", t: "Special offer", d: "A curated offer, picked for you." },
   ];
+  const i = useLoop(ref, items.length);
   return (
     <div className="flex flex-col gap-4">
       <SectionTitle className="px-4">curated for you</SectionTitle>
-      <div ref={ref} onScroll={(e) => setI(Math.round(e.currentTarget.scrollLeft / 323))} className="no-scrollbar flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-4">
-        {items.map((c) => (
-          <button key={c.src} onClick={() => ctx.open({ kind: "info", title: c.t, body: c.d, img: c.src, cta: "Refer now" })} className="shrink-0 snap-start active:scale-[0.99]">
+      <div ref={ref} className="no-scrollbar flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-px-4 px-4">
+        {loopItems(items).map(({ it: c, key }) => (
+          <button key={key} onClick={() => ctx.open({ kind: "info", title: c.t, body: c.d, img: c.src, cta: "Refer now" })} className="shrink-0 snap-start active:scale-[0.99]">
             <img src={home(c.src)} alt="" draggable={false} className="h-[182px] w-[303px] rounded-[16px] object-cover" />
           </button>
         ))}
-        <span className="w-px shrink-0" />
       </div>
       <div className="-mt-1 flex justify-center gap-1.5">
         {items.map((_, k) => (
@@ -385,12 +384,13 @@ function MightLike({ ctx, fill }: { ctx: Ctx; fill?: boolean }) {
     { src: "like-2.png", t: "Save ₹1200/year", d: "Combine services, save money." },
     { src: "like-3.png", t: "Special offer", d: "Picked for you." },
   ];
+  useLoop(ref, fill ? 0 : items.length);
   return (
     <div className="flex flex-col gap-3">
       <SectionTitle className="px-5">you might like</SectionTitle>
       <div ref={ref} className={cn("no-scrollbar gap-4 px-5", fill ? "grid grid-cols-3" : "flex overflow-x-auto")}>
-        {items.map((c) => (
-          <button key={c.src} onClick={() => ctx.open({ kind: "info", title: c.t, body: c.d, img: c.src, cta: "Get yours" })} className={cn("overflow-hidden rounded-[16px] transition-transform hover:-translate-y-0.5 active:scale-[0.98]", fill ? "aspect-[2/3] w-full" : "h-[240px] w-[160px] shrink-0")}>
+        {(fill ? items.map((it, k) => ({ it, k, key: it.src })) : loopItems(items)).map(({ it: c, key }) => (
+          <button key={key} onClick={() => ctx.open({ kind: "info", title: c.t, body: c.d, img: c.src, cta: "Get yours" })} className={cn("overflow-hidden rounded-[16px] transition-transform hover:-translate-y-0.5 active:scale-[0.98]", fill ? "aspect-[2/3] w-full" : "h-[240px] w-[160px] shrink-0")}>
             <img src={home(c.src)} alt="" draggable={false} className="size-full object-cover" />
           </button>
         ))}
@@ -406,17 +406,16 @@ function Fresh({ ctx }: { ctx: Ctx }) {
     { src: "fresh-2.png", t: "Watch CN Classics", d: "Add CN Classics on channel 445 for ₹59/month." },
     { src: "fresh-3.png", t: "Your Safety Report is ready", d: "See spam calls and fraud links blocked this month." },
   ];
-  const [active, setActive] = useState(0);
+  const active = useLoop(ref, cards.length);
   return (
     <div className="flex flex-col gap-4">
       <SectionTitle className="px-4">featuring fresh</SectionTitle>
-      <div ref={ref} onScroll={(e) => setActive(Math.round(e.currentTarget.scrollLeft / 280))} className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto px-4">
-        {cards.map((c) => (
-          <button key={c.src} onClick={() => ctx.open({ kind: "info", title: c.t, body: c.d, img: c.src, cta: "Add now" })} className="h-[274px] w-[264px] shrink-0 snap-start active:scale-[0.99]">
+      <div ref={ref} className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4">
+        {loopItems(cards).map(({ it: c, key }) => (
+          <button key={key} onClick={() => ctx.open({ kind: "info", title: c.t, body: c.d, img: c.src, cta: "Add now" })} className="h-[274px] w-[264px] shrink-0 snap-start active:scale-[0.99]">
             <img src={home(c.src)} alt={c.t} draggable={false} className="size-full" />
           </button>
         ))}
-        <span className="w-px shrink-0" />
       </div>
       <div className="flex justify-center gap-1.5">
         {cards.map((_, k) => (

@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Check, ChevronRight, Minus, MoreHorizontal, Plus, ScanLine } from "lucide-react";
 import { home } from "@/assets/home";
 import { cn } from "@/utils";
-import { CARD, SectionTitle, useDragScroll } from "./ui";
+import { CARD, SectionTitle, loopItems, useDragScroll, useLoop } from "./ui";
 import type { DetailSpec } from "./Overlays";
 
 /**
@@ -58,12 +58,14 @@ function Head({ title, action, onAction, right }: { title: string; action?: stri
 }
 
 /** Horizontal carousel with snap, touch and mouse drag. */
-function Carousel({ children, gap = 12 }: { children: React.ReactNode; gap?: number }) {
+function Carousel({ children, gap = 12, loop }: { children: React.ReactNode; gap?: number; loop?: boolean }) {
   const ref = useDragScroll<HTMLDivElement>();
+  const kids = React.Children.toArray(children);
+  useLoop(ref, loop ? kids.length : 0);
   return (
     <div ref={ref} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto scroll-px-4 px-4" style={{ gap }}>
-      {children}
-      <span className="w-px shrink-0" />
+      {loop ? loopItems(kids).map(({ it, key }) => <React.Fragment key={key}>{it}</React.Fragment>) : children}
+      {!loop && <span className="w-px shrink-0" />}
     </div>
   );
 }
@@ -496,7 +498,7 @@ export function familyScreen(c: TabCtx): TabScreen {
     <>
       <div className="flex flex-col gap-4">
         <Head title="Offers for you" />
-        <Carousel gap={18}>
+        <Carousel gap={18} loop>
           <OfferCard c={c} save="₹1200" desc="Add a postpaid connection to your plan Starting at" from="₹349/month" />
           <OfferCard c={c} save="₹600" desc="Add a DTH connection to your plan Starting at" from="₹199/month" />
         </Carousel>

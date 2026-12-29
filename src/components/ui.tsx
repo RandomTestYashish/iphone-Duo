@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { home } from "@/assets/home";
 import { cn } from "@/utils";
 
@@ -51,18 +51,19 @@ export function useDragScroll<T extends HTMLElement>() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    let down = false, startX = 0, startLeft = 0, moved = 0;
+    let down = false, startX = 0, lastX = 0, moved = 0;
     const snap = el.style.scrollSnapType;
     const onDown = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
-      down = true; moved = 0; startX = e.clientX; startLeft = el.scrollLeft;
+      down = true; moved = 0; startX = lastX = e.clientX;
       el.style.scrollSnapType = "none";
     };
     const onMove = (e: PointerEvent) => {
       if (!down) return;
-      const dx = e.clientX - startX;
-      moved = Math.max(moved, Math.abs(dx));
-      el.scrollLeft = startLeft - dx;
+      moved = Math.max(moved, Math.abs(e.clientX - startX));
+      // Relative steps, so a looping row can wrap its scroll position mid-drag.
+      el.scrollLeft -= e.clientX - lastX;
+      lastX = e.clientX;
     };
     const onUp = () => {
       if (!down) return;
@@ -85,6 +86,40 @@ export function useDragScroll<T extends HTMLElement>() {
   }, []);
   return ref;
 }
+
+/**
+ * Endless horizontal row: render the items LOOP_COPIES times in the scroller and pass n (items per copy).
+ * The row starts on the middle copy and quietly jumps by one copy near either end, so it never runs out.
+ * Returns the index (0..n-1) of the item at the leading edge, for dots.
+ */
+export const LOOP_COPIES = 5;
+export function useLoop(ref: React.RefObject<HTMLElement | null>, n: number) {
+  const [index, setIndex] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || n < 1) return;
+    const kids = () => el.children as HTMLCollectionOf<HTMLElement>;
+    const setW = () => (kids()[n] && kids()[0] ? kids()[n].offsetLeft - kids()[0].offsetLeft : 0);
+    let w = setW();
+    el.scrollLeft = w * 2;
+    const onScroll = () => {
+      w = setW() || w;
+      if (!w) return;
+      if (el.scrollLeft < w) el.scrollLeft += w;
+      else if (el.scrollLeft > w * 3) el.scrollLeft -= w;
+      setIndex(((Math.round(el.scrollLeft / (w / n)) % n) + n) % n);
+    };
+    const ro = new ResizeObserver(() => {
+      const nw = setW();
+      if (nw && nw !== w) { el.scrollLeft = (el.scrollLeft / w) * nw; w = nw; }
+    });
+    ro.observe(el);
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => { el.removeEventListener("scroll", onScroll); ro.disconnect(); };
+  }, [ref, n]);
+  return index;
+}
+export const loopItems = <T,>(items: T[]) => Array.from({ length: LOOP_COPIES }, (_, c) => items.map((it, k) => ({ it, k, key: `${c}-${k}` }))).flat();
 
 /** iOS status bar (Status Bar/iPhone 11–Light) drawn in SVG so it stays crisp at any width. */
 export function StatusBar({ className }: { className?: string }) {
