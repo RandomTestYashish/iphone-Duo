@@ -287,6 +287,8 @@ function ManageServices({ ctx, compact, cols = 6 }: { ctx: Ctx; compact?: boolea
     { l: "Manage Family", i: "ms-family.svg" },
     { l: "DTH Recharge", i: "cat-dth.png" },
     { l: "Bank & UPI", i: "cat-bank.png" },
+    { l: "Transaction History", i: "ms-history.png" },
+    { l: "My Account", i: "ms-account.png" },
     { l: "More", i: undefined },
   ];
   return (
@@ -735,7 +737,7 @@ export function Home({ mode: pose, showRegions, ghost, width }: { mode: Mode; sh
     <>
       <PackStatus ctx={ctx} />
       <MyServices ctx={ctx} />
-      <ManageServices ctx={ctx} cols={5} />
+      <ManageServices ctx={ctx} cols={mode === "outer" ? 4 : 6} />
     </>
   );
   const discover = (cols: number) => (
@@ -829,7 +831,7 @@ export function Home({ mode: pose, showRegions, ghost, width }: { mode: Mode; sh
             {/* Paired rows of similar height, so neither column leaves a hole beside the other */}
             <div className="mt-8 grid grid-cols-2 items-start gap-x-2">
               <div className="flex min-w-0 flex-col gap-8">
-                <ManageServices ctx={ctx} compact cols={5} />
+                <ManageServices ctx={ctx} compact cols={4} />
                 <TilesRow ctx={ctx} />
               </div>
               <div className="min-w-0">
