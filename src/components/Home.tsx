@@ -251,6 +251,8 @@ const BUY = [
   { l: "IPTV", i: "buy-iptv.png", d: "350+ TV channels and 20+ OTTs on your Wi-Fi." },
   { l: "Bundle your services", i: "buy-bundle.png", d: "Combine mobile, Wi-Fi and DTH under one bill and save more." },
   { l: "New Prepaid", i: "buy-prepaid.png", d: "Get a new prepaid SIM delivered to your door in 60 minutes." },
+  { l: "Personal Loan", i: "buy-loan.png", d: "Instant personal loans with quick approval and flexible EMIs." },
+  { l: "Open Bank Account", i: "buy-bank.png", d: "Open an Airtel Payments Bank savings account in minutes, fully digital." },
 ];
 
 /** Columns follow the available width; on wide panes an even count (HIG: grids divide cleanly). */
@@ -259,15 +261,20 @@ function BuyProducts({ ctx, cols }: { ctx: Ctx; cols: number }) {
     <div className="flex flex-col gap-4 px-4">
       <SectionTitle action={<button onClick={() => ctx.toast("All Airtel products")} className="-mt-1 flex h-5 items-center text-[14px] font-medium leading-4 text-[#075EE8] hover:underline">View all</button>}>Buy Airtel products</SectionTitle>
       <div className="grid gap-x-4 gap-y-4" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))` }}>
-        {(cols === 4 ? BUY.slice(0, 8) : BUY).map((t) => (
+        {BUY.map((t) => (
           <GridTile key={t.l} label={t.l} img={t.i} tag={t.tag} onClick={() => ctx.open({ kind: "info", title: t.l, body: t.d, img: t.i, cta: "Get started" })} />
         ))}
+        {/* Closing tile: makes the 11 products an even 12 (3 or 4 per row) */}
+        <button onClick={() => ctx.toast("All Airtel products")} className={cn("flex h-[112px] min-w-0 flex-col items-center justify-center gap-2 rounded-[16px] transition-transform hover:-translate-y-0.5 active:scale-[0.96]", CARD)}>
+          <span className="flex size-9 items-center justify-center rounded-full bg-[#F0F4F9] text-[18px] text-[#075EE8]">→</span>
+          <span className="text-[12px] font-semibold leading-[14px] text-[#075EE8]">View all products</span>
+        </button>
       </div>
     </div>
   );
 }
 
-function ManageServices({ ctx, compact }: { ctx: Ctx; compact?: boolean }) {
+function ManageServices({ ctx, compact, cols = 6 }: { ctx: Ctx; compact?: boolean; cols?: number }) {
   const items = [
     { l: "Recharge", i: "ms-recharge.svg", hl: true },
     { l: "Pay Bills", i: "ms-paybill.svg" },
@@ -278,12 +285,14 @@ function ManageServices({ ctx, compact }: { ctx: Ctx; compact?: boolean }) {
     { l: "Manage Family", i: "ms-family.svg" },
     { l: "DTH Recharge", i: "cat-dth.png" },
     { l: "Bank & UPI", i: "cat-bank.png" },
+    { l: "Transaction History", i: "ms-history.png" },
+    { l: "My Account", i: "ms-account.png" },
     { l: "More", i: undefined },
   ];
   return (
     <div className="flex flex-col gap-4 px-4">
       <SectionTitle>Manage services</SectionTitle>
-      <div className="grid grid-cols-5 justify-items-center gap-y-4">
+      <div className="grid justify-items-center gap-y-4" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))` }}>
         {items.map((a) => (
           <IconAction key={a.l} label={a.l} icon={a.i} small={compact} highlight={"hl" in a} onClick={() => (a.l === "Recharge" ? ctx.open({ kind: "recharge", tab: "popular" }) : ctx.open({ kind: "info", title: a.l, body: `Manage “${a.l}” for 9876543210.`, cta: "Continue" }))} />
         ))}
@@ -726,7 +735,7 @@ export function Home({ mode: pose, showRegions, ghost, width }: { mode: Mode; sh
     <>
       <PackStatus ctx={ctx} />
       <MyServices ctx={ctx} />
-      <ManageServices ctx={ctx} />
+      <ManageServices ctx={ctx} cols={mode === "outer" ? 4 : 6} />
     </>
   );
   const discover = (cols: number) => (
@@ -820,7 +829,7 @@ export function Home({ mode: pose, showRegions, ghost, width }: { mode: Mode; sh
             {/* Paired rows of similar height, so neither column leaves a hole beside the other */}
             <div className="mt-8 grid grid-cols-2 items-start gap-x-2">
               <div className="flex min-w-0 flex-col gap-8">
-                <ManageServices ctx={ctx} compact />
+                <ManageServices ctx={ctx} compact cols={4} />
                 <TilesRow ctx={ctx} />
               </div>
               <div className="min-w-0">
