@@ -484,9 +484,25 @@ function Claim({ ctx }: { ctx: Ctx }) {
  * bottom-trailing corner of the content, right beside the vertical bar; in portrait it floats above the
  * bottom bar. Its width follows the display (outer is narrow, inner is wide).
  */
-function InsiderPerks({ mode, onOpen, lift }: { mode: Mode; onOpen: () => void; lift: number }) {
+/** Offers that rotate in the banner spot beside the rail. The first is the Insider Perks artwork. */
+const PROMOS: { id: string; label: string; detail: DetailSpec; img?: string; card?: { bg: string; kicker: string; title: string; sub: string; art: string } }[] = [
+  { id: "perks", label: "Airtel Insider Perks", img: "insider-perks.png", detail: { kind: "info", title: "Airtel Insider Perks", body: "Exclusive deals from Cinépolis, Croma and more, unlocked with your Airtel plan.", img: "insider-perks.png", cta: "Explore perks" } },
+  { id: "postpaid", label: "Unlimited 5G Postpaid", card: { bg: "linear-gradient(165deg,#FF4B4B 0%,#C8102E 55%,#7A0A1C 100%)", kicker: "airtel", title: "Unlimited 5G Postpaid", sub: "Plans from ₹449", art: "buy-postpaid.png" }, detail: { kind: "info", title: "Unlimited 5G Postpaid", body: "Unlimited 5G, family add-ons and OTTs, starting at ₹449/month.", img: "buy-postpaid.png", cta: "Get Postpaid" } },
+  { id: "wifi", label: "Airtel Wi-Fi", card: { bg: "linear-gradient(165deg,#3D8BFF 0%,#0A4FC9 55%,#06286B 100%)", kicker: "airtel", title: "Wi-Fi with free installation", sub: "Refer & get ₹300 off", art: "ex-wifi.png" }, detail: { kind: "info", title: "Airtel Wi-Fi", body: "High-speed Wi-Fi with free installation. Refer a friend and get ₹300 off.", img: "ex-wifi.png", cta: "Book Wi-Fi" } },
+  { id: "gold", label: "Gold Loan", card: { bg: "linear-gradient(165deg,#F6C35B 0%,#C98A12 55%,#6E4505 100%)", kicker: "airtel finance", title: "Instant Gold Loan", sub: "Money in minutes", art: "buy-gold.png" }, detail: { kind: "info", title: "Gold Loan", body: "Get an instant loan against your gold, with quick approval and doorstep service.", img: "buy-gold.png", cta: "Check eligibility" } },
+];
+
+function InsiderPerks({ mode, onOpen, lift }: { mode: Mode; onOpen: (d: DetailSpec) => void; lift: number }) {
   const w = mode === "outer" ? 108 : mode === "portrait" ? 132 : 124;
   const right = mode === "portrait" ? 16 : RAIL + 10;
+  const [i, setI] = useState(0);
+  const [hold, setHold] = useState(false);
+  useEffect(() => {
+    if (hold) return;
+    const t = setTimeout(() => setI((n) => (n + 1) % PROMOS.length), 4000);
+    return () => clearTimeout(t);
+  }, [i, hold]);
+  const p = PROMOS[i];
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.9, y: 12 }}
@@ -495,12 +511,34 @@ function InsiderPerks({ mode, onOpen, lift }: { mode: Mode; onOpen: () => void; 
       transition={{ type: "spring", visualDuration: 0.35, bounce: 0.2 }}
       className="absolute z-[25] origin-bottom-right"
       style={{ right, bottom: lift, width: w }}
+      onPointerEnter={() => setHold(true)}
+      onPointerLeave={() => setHold(false)}
     >
-      <button aria-label="Airtel Insider Perks" onClick={onOpen} className="block w-full overflow-hidden rounded-[14px] shadow-[0_8px_24px_rgba(41,44,49,0.22)] active:scale-[0.98]">
-        <img src={home("insider-perks.png")} alt="" draggable={false} className="block aspect-[362/540] w-full scale-[1.025] object-cover" />
+      <button aria-label={p.label} onClick={() => onOpen(p.detail)} className="relative block aspect-[362/540] w-full overflow-hidden rounded-[14px] shadow-[0_8px_24px_rgba(41,44,49,0.22)] active:scale-[0.98]">
+        <AnimatePresence initial={false}>
+          <motion.div key={p.id} initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -18 }} transition={{ duration: 0.35 }} className="absolute inset-0">
+            {p.img ? (
+              <img src={home(p.img)} alt="" draggable={false} className="block size-full scale-[1.025] object-cover" />
+            ) : (
+              p.card && (
+                <div className="flex size-full flex-col text-left text-white" style={{ background: p.card.bg, padding: w * 0.09 }}>
+                  <span className="font-semibold lowercase opacity-90" style={{ fontSize: w * 0.085 }}>{p.card.kicker}</span>
+                  <span className="mt-1 font-extrabold leading-[1.08]" style={{ fontSize: w * 0.135 }}>{p.card.title}</span>
+                  <span className="mt-1 font-medium opacity-90" style={{ fontSize: w * 0.085 }}>{p.card.sub}</span>
+                  <img src={home(p.card.art)} alt="" draggable={false} className="mt-auto w-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.3)]" style={{ maxHeight: w * 0.75 }} />
+                </div>
+              )
+            )}
+          </motion.div>
+        </AnimatePresence>
       </button>
+      <div className="mx-auto mt-1.5 flex w-fit justify-center gap-1 rounded-full bg-white/95 px-1.5 py-1 shadow-[0_2px_6px_rgba(41,44,49,0.15)]">
+        {PROMOS.map((q, n) => (
+          <button key={q.id} aria-label={`Show ${q.label}`} onClick={() => setI(n)} className={cn("h-1.5 rounded-full transition-all", n === i ? "w-3.5 bg-[#292C31]" : "w-1.5 bg-[#C9CDD3]")} />
+        ))}
+      </div>
       <button
-        aria-label="Dismiss Insider Perks"
+        aria-label="Dismiss offers"
         onClick={() => store.set({ perks: false })}
         className="absolute -right-2.5 -top-8 flex size-7 items-center justify-center rounded-full bg-[#696B6F] text-white shadow-[0_2px_6px_rgba(0,0,0,0.2)] hover:bg-[#3E4146]"
       >
@@ -864,7 +902,7 @@ export function Home({ mode: pose, showRegions, ghost, width }: { mode: Mode; sh
             key="perks"
             mode={mode}
             lift={mode === "portrait" ? (navHidden ? 28 : 116) : 24}
-            onOpen={() => setDetail({ kind: "info", title: "Airtel Insider Perks", body: "Exclusive deals from Cinépolis, Croma and more, unlocked with your Airtel plan.", img: "insider-perks.png", cta: "Explore perks" })}
+            onOpen={setDetail}
           />
         )}
       </AnimatePresence>
