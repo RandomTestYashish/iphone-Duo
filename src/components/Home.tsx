@@ -613,7 +613,9 @@ const MenuIcon = () => <img src={home("nav-menu.svg")} alt="" className="h-[11.4
 /* ---------------- Screen ---------------- */
 
 /** `width` overrides the display width (the full-width browser view stretches the open layout end to end). */
-export function Home({ mode, showRegions, ghost, width }: { mode: Mode; showRegions: boolean; ghost?: boolean; width?: number }) {
+export function Home({ mode: pose, showRegions, ghost, width }: { mode: Mode; showRegions: boolean; ghost?: boolean; width?: number }) {
+  // The open phone shows one stretched, full-width screen (no split view).
+  const mode: Mode = pose === "open" ? "wide" : pose;
   const tab = useStore((s) => s.tab);
   const nav = useStore((s) => s.nav);
   const detail = useStore((s) => s.detail);
@@ -635,7 +637,7 @@ export function Home({ mode, showRegions, ghost, width }: { mode: Mode; showRegi
 
   const toast = (t: string) => setToast({ id: Date.now(), t });
   const ctx: Ctx = { open: setDetail, toast, pack };
-  const inner = mode === "open" || mode === "book";
+  const inner = mode === "book";
   const w = width ?? SIZES[mode].w;
   // Pane geometry on the inner display (landscape). Fully open: narrower leading pane.
   // Partially folded: both panes match the two halves and avoid the folding region.

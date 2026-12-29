@@ -34,7 +34,7 @@ const ALL_POSES: { id: Mode; label: string; hint: string; icon: JSX.Element }[] 
   {
     id: "open",
     label: "Open",
-    hint: "Inner display · regular width · split view",
+    hint: "Inner display open · one full-width screen",
     icon: (
       <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.6">
         <rect x="2" y="4.5" width="16" height="11" rx="2.5" />
@@ -75,7 +75,8 @@ const ALL_POSES: { id: Mode; label: string; hint: string; icon: JSX.Element }[] 
   },
 ];
 // VITE_NO_WIDE=1 builds a copy without the Full width pose (the downloadable HTML).
-const POSES = import.meta.env.VITE_NO_WIDE ? ALL_POSES.filter((p) => p.id !== "wide") : ALL_POSES;
+// Open already shows the full-width screen, so the separate Full width pose is left out.
+const POSES = ALL_POSES.filter((p) => p.id !== "wide");
 
 export function App() {
   const initial = (new URLSearchParams(location.search).get("pose") as Mode) || "open";
@@ -166,7 +167,7 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest("input,textarea")) return;
-      const i = ["1", "2", "3", "4", "5"].indexOf(e.key);
+      const i = ["1", "2", "3", "4"].indexOf(e.key);
       if (i >= 0 && POSES[i]) go(POSES[i].id);
       if (e.key === "f" || e.key === "F") go(pose === "outer" ? "open" : "outer");
       if (e.key === "g" || e.key === "G") setRegions((r) => !r);
