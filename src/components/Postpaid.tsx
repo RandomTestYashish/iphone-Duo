@@ -1516,22 +1516,22 @@ function Scene({ pp, compact }: { pp: PP; compact?: boolean }) {
   ].filter(Boolean) as [string, string][];
   return (
     <div className={cn("relative flex h-full flex-col overflow-hidden", !compact && "bg-[linear-gradient(160deg,#FFF6E5_0%,#F3F8E8_40%,#E7F1FF_100%)]")}>
-      <div className="relative px-5 pt-4">
-        <p className="max-w-[60%] text-[24px] font-bold leading-[30px] text-[#292C31]">
+      <div className={cn("relative px-5", compact ? "pt-3" : "pt-4")}>
+        <p className={cn("max-w-[60%] font-bold text-[#292C31]", compact ? "text-[18px] leading-[23px]" : "text-[24px] leading-[30px]")}>
           Your new Airtel SIM, <span className="text-[#E32121]">just 3 steps away</span>
         </p>
-        <img src={pic("hero-rider")} alt="" className="absolute -right-2 top-0 w-[200px]" />
+        <img src={pic("hero-rider")} alt="" className={cn("absolute -right-2 top-0", compact ? "w-[124px]" : "w-[200px]")} />
       </div>
-      <div className="relative z-10 mt-6 flex flex-col gap-3 px-5">
+      <div className={cn("relative z-10 flex flex-col px-5", compact ? "mt-3 gap-1.5" : "mt-6 gap-3")}>
         {steps.map((s, k) => {
           const done = stage > k;
           const now = stage === k;
           return (
-            <div key={s} className="flex items-center gap-3">
-              <span className={cn("flex size-6 items-center justify-center rounded-full text-[12px] font-bold transition-colors", done ? "bg-[#0F7033] text-white" : now ? "bg-[#075EE8] text-white" : "bg-white text-[#696B6F] ring-1 ring-[#CDD3DD]")}>
+            <div key={s} className={cn("flex items-center", compact ? "gap-2" : "gap-3")}>
+              <span className={cn("flex items-center justify-center rounded-full font-bold transition-colors", compact ? "size-5 text-[11px]" : "size-6 text-[12px]", done ? "bg-[#0F7033] text-white" : now ? "bg-[#075EE8] text-white" : "bg-white text-[#696B6F] ring-1 ring-[#CDD3DD]")}>
                 {done ? <Check className="size-3.5" strokeWidth={3} /> : k + 1}
               </span>
-              <span className={cn("text-[14px]", now ? "font-bold text-[#292C31]" : done ? "text-[#0F7033]" : "text-[#696B6F]")}>{s}</span>
+              <span className={cn(compact ? "text-[13px]" : "text-[14px]", now ? "font-bold text-[#292C31]" : done ? "text-[#0F7033]" : "text-[#696B6F]")}>{s}</span>
             </div>
           );
         })}
@@ -1631,7 +1631,7 @@ export function PostpaidFlow({ ghost }: { ghost?: boolean }) {
             {/* First screen sits under the top tabs: no Back there (tap All to leave). Sheets keep their close button. */}
             {pageStep !== STEPS.intro && Header}
             {pageStep === STEPS.intro && (
-              <div className="h-[230px] shrink-0">
+              <div className="shrink-0 pb-1">
                 <Scene pp={pp} compact />
               </div>
             )}
