@@ -5,7 +5,8 @@ import { ScanQrCode, X } from "lucide-react";
 import { home } from "@/assets/home";
 import { cn } from "@/utils";
 import { Arrow, CARD, ClipTag, SectionTitle, StatusBar, loopItems, useDragScroll, useLoop } from "./ui";
-import { Detail, DetailPanel, Drawer, SearchOverlay, Toast, type DetailSpec } from "./Overlays";
+import { Detail, DetailPanel, SearchOverlay, Toast, type DetailSpec } from "./Overlays";
+import { MenuDrawer, MenuPanel } from "./Menu";
 import { store, useStore, type Pack } from "@/store";
 import { askUsScreen, familyScreen, financeScreen, type TabCtx, type TabScreen } from "./Tabs";
 import { PostpaidFlow, PostpaidSplit, openPostpaid } from "./Postpaid";
@@ -689,7 +690,31 @@ const JOURNEY: Record<string, "postpaid" | "prepaid"> = {
   "Prepaid SIM": "prepaid",
 };
 
-export function Home({ mode: pose, showRegions, ghost, width }: { mode: Mode; showRegions: boolean; ghost?: boolean; width?: number }) {
+type HomeProps = { mode: Mode; showRegions: boolean; ghost?: boolean; width?: number };
+
+/**
+ * Open Duo: the menu stays docked on the left, about 3/4 of the left page, and the home app fills the rest.
+ * The menu button folds the docked menu away and brings it back. Other poses draw the screen as before.
+ */
+export function Home(props: HomeProps) {
+  const [dock, setDock] = useState(true);
+  if (props.mode !== "open" && props.mode !== "wide") return <HomeScreen {...props} />;
+  const W = props.width ?? SIZES.wide.w;
+  const MW = Math.round((W / 2) * 0.75);
+  const spring = { type: "spring" as const, stiffness: 320, damping: 38 };
+  return (
+    <div className={cn("relative h-full w-full overflow-hidden bg-white", props.ghost && "pointer-events-none")}>
+      <motion.aside initial={false} animate={{ x: dock ? 0 : -MW }} transition={spring} className="absolute inset-y-0 left-0 z-10 border-r border-[#E6E9EF] bg-white" style={{ width: MW }}>
+        <MenuPanel />
+      </motion.aside>
+      <motion.div initial={false} animate={{ left: dock ? MW : 0 }} transition={spring} className="absolute inset-y-0 right-0">
+        <HomeScreen {...props} width={dock ? W - MW : W} onMenu={() => setDock((d) => !d)} />
+      </motion.div>
+    </div>
+  );
+}
+
+function HomeScreen({ mode: pose, showRegions, ghost, width, onMenu }: HomeProps & { onMenu?: () => void }) {
   // The open phone shows one stretched, full-width screen (no split view).
   const mode: Mode = pose === "open" ? "wide" : pose;
   const tab = useStore((s) => s.tab);
@@ -762,7 +787,7 @@ export function Home({ mode: pose, showRegions, ghost, width }: { mode: Mode; sh
   ];
   const topBar = (
     <header className="flex h-[69px] shrink-0 items-center px-5">
-      <button aria-label="Open menu" onClick={() => setMenu(true)} className="rounded-full p-1 hover:bg-black/5">
+      <button aria-label="Open menu" onClick={() => (onMenu ? onMenu() : setMenu(true))} className="rounded-full p-1 hover:bg-black/5">
         <span className="flex size-8 items-center justify-center">
           <MenuIcon />
         </span>
@@ -805,7 +830,7 @@ export function Home({ mode: pose, showRegions, ghost, width }: { mode: Mode; sh
   );
 
   // Finance / Family / Ask Us: each tab gives a top, a primary part and a secondary part.
-  const tabCtx: TabCtx = { open: openDetail, toast, menu: () => setMenu(true) };
+  const tabCtx: TabCtx = { open: openDetail, toast, menu: () => (onMenu ? onMenu() : setMenu(true)) };
   const other: TabScreen | null = manage ? null : nav === "Finance" ? financeScreen(tabCtx) : nav === "Family" ? familyScreen(tabCtx) : askUsScreen(tabCtx);
   // Homepage scroll interaction (top nav leaves, tabs pin and shrink, bottom nav follows the scroll).
   const chrome = useScrollChrome(inner ? leadRef : scroller, [mode, nav, !!pp]);
@@ -981,7 +1006,7 @@ export function Home({ mode: pose, showRegions, ghost, width }: { mode: Mode; sh
           />
         )}
       </DetailPanel>
-      <Drawer open={menu} onClose={() => setMenu(false)} toast={toast} open2={(d) => { setMenu(false); setTimeout(() => openDetail(d), 220); }} />
+      <MenuDrawer open={menu} onClose={() => setMenu(false)} />
       <SearchOverlay open={search} onClose={() => setSearch(false)} onPick={(d) => { setSearch(false); openDetail(d); }} />
       <Toast msg={toastMsg} onDone={() => setToast(null)} area={inner ? { left: trailX, width: trailW } : null} bottom={mode === "portrait" ? 104 : 24} />
     </div>
