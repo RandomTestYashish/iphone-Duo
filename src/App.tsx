@@ -76,7 +76,7 @@ const ALL_POSES: { id: Mode; label: string; hint: string; icon: JSX.Element }[] 
 ];
 // VITE_NO_WIDE=1 builds a copy without the Full width pose (the downloadable HTML).
 // Open already shows the full-width screen, so the separate Full width pose is left out.
-const POSES = ALL_POSES.filter((p) => p.id !== "wide");
+const POSES = ALL_POSES.filter((p) => p.id !== "wide" && p.id !== "book"); // Book is not offered in this viewer
 
 export function App() {
   const initial = (new URLSearchParams(location.search).get("pose") as Mode) || "open";
@@ -167,7 +167,7 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest("input,textarea")) return;
-      const i = ["1", "2", "3", "4"].indexOf(e.key);
+      const i = ["1", "2", "3"].indexOf(e.key);
       if (i >= 0 && POSES[i]) go(POSES[i].id);
       if (e.key === "f" || e.key === "F") go(pose === "outer" ? "open" : "outer");
       if (e.key === "g" || e.key === "G") setRegions((r) => !r);

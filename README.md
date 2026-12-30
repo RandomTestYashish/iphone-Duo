@@ -21,5 +21,5 @@ npm run build:demo    # de-branded single file ("Nexa"), only when a neutral ver
 node scripts/artifact.mjs dist-single/index.html <out.html>   # strip <html>/<head>/<body>; the claude.ai preview uses the branded build
 ```
 
-Shortcuts in the viewer: `1`–`4` poses, `5` full width (open iPhone Duo showing one full-width home page instead of the split view), `F` close/open, `G` reserved regions, `0` fit/100%, `?` HIG notes.
+Shortcuts in the viewer: `1` closed, `2` open (one full-width screen), `3` portrait, `F` close/open, `G` reserved regions, `0` fit/100%, `?` HIG notes.
 - `R` reset (back to the Open pose, Manage tab, top of the page, nothing open; same as the Reset button under the pose switcher)
