@@ -1628,7 +1628,8 @@ export function PostpaidFlow({ ghost }: { ghost?: boolean }) {
       ) : (
         <>
           <div className={cn("relative flex min-h-0 flex-1 flex-col", pageStep === STEPS.intro && "bg-[linear-gradient(160deg,#FFF6E5_0%,#F3F8E8_40%,#E7F1FF_100%)]")}>
-            {Header}
+            {/* First screen sits under the top tabs: no Back there (tap All to leave). Sheets keep their close button. */}
+            {pageStep !== STEPS.intro && Header}
             {pageStep === STEPS.intro && (
               <div className="h-[230px] shrink-0">
                 <Scene pp={pp} compact />
