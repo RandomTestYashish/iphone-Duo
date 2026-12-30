@@ -106,14 +106,42 @@ const TABS = [
   { label: "One Airtel", icon: "cat-oneairtel.png", w: 28.4, h: 28.4 },
 ];
 
+/** Where the red bar last stood, so a freshly drawn tab row (home ⇄ journey) slides it from there. */
+let lastBar = "All";
+
 function CategoryTabs({ tab, setTab }: { tab: string; setTab: (t: string) => void }) {
   const ref = useDragScroll<HTMLDivElement>();
+  const bar = useRef<HTMLSpanElement>(null);
+  // One red bar for the whole row; it slides to the active tab instead of each tab drawing its own.
+  useLayoutEffect(() => {
+    const row = ref.current, el = bar.current;
+    if (!row || !el) return;
+    const at = (label: string) => {
+      const btn = row.querySelector<HTMLElement>(`[data-tab="${CSS.escape(label)}"]`);
+      const lbl = btn?.querySelector<HTMLElement>(".ct-label");
+      return btn && lbl ? { x: btn.offsetLeft + btn.offsetWidth / 2 - 16, y: btn.offsetTop + lbl.offsetTop + 22 } : null;
+    };
+    const to = at(tab);
+    if (!to) return;
+    const from = at(lastBar) ?? to;
+    el.style.transition = "none";
+    el.style.left = `${from.x}px`;
+    el.style.top = `${to.y}px`;
+    el.getBoundingClientRect(); // commit the start position before sliding
+    el.style.transition = "left 420ms cubic-bezier(0.2, 0.8, 0.2, 1)";
+    el.style.left = `${to.x}px`;
+    lastBar = tab;
+    // keep the active tab in view
+    const btn = row.querySelector<HTMLElement>(`[data-tab="${CSS.escape(tab)}"]`);
+    if (btn && (btn.offsetLeft < row.scrollLeft || btn.offsetLeft + btn.offsetWidth > row.scrollLeft + row.clientWidth)) row.scrollTo({ left: btn.offsetLeft - 16, behavior: "smooth" });
+  }, [tab, ref]);
   return (
-    <div ref={ref} className="no-scrollbar flex justify-start gap-[15px] overflow-x-auto px-4 pb-[14px] pt-1">
+    <div ref={ref} className="no-scrollbar relative flex justify-start gap-[15px] overflow-x-auto px-4 pb-[14px] pt-1">
+      <span ref={bar} aria-hidden className="ct-label pointer-events-none absolute h-[2px] w-8 rounded-full bg-[linear-gradient(0deg,#FC5252,#E32121)]" />
       {TABS.map((c) => {
         const active = tab === c.label;
         return (
-          <button key={c.label} onClick={() => setTab(c.label)} className="flex w-16 shrink-0 flex-col items-center gap-2">
+          <button key={c.label} data-tab={c.label} onClick={() => setTab(c.label)} className="flex w-16 shrink-0 flex-col items-center gap-2">
             <span className={cn("ct-scale relative size-16 overflow-hidden rounded-[16px] transition-colors", active ? "bg-[#CDD3DD]" : "bg-[#F0F4F9] hover:bg-[#E6E9EF]")}>
               {active && (
                 <span className="absolute inset-0">
@@ -133,7 +161,6 @@ function CategoryTabs({ tab, setTab }: { tab: string; setTab: (t: string) => voi
             </span>
             <span className="ct-label flex h-7 flex-col items-center justify-start gap-2">
               <span className={cn("whitespace-nowrap text-[12px] leading-[14px] text-[#292C31]", active ? "font-bold" : "font-normal")}>{c.label}</span>
-              {active && <span className="h-[2px] w-8 rounded-full bg-[linear-gradient(0deg,#FC5252,#E32121)]" />}
             </span>
           </button>
         );
@@ -715,6 +742,7 @@ export function Home({ mode: pose, showRegions, ghost, width }: { mode: Mode; sh
   };
   const changeTab = (t: string) => {
     if (t === "Postpaid" || t === "Prepaid") return openPostpaid(undefined, t === "Prepaid" ? "prepaid" : "postpaid"); // new connection journey
+    if (store.get().pp) store.set({ pp: null }); // another tab from inside the journey leaves it
     setTab(t);
     if (t !== "All") toast(`Showing ${t} services`);
   };
@@ -884,17 +912,27 @@ export function Home({ mode: pose, showRegions, ghost, width }: { mode: Mode; sh
   }
 
   if (pp) {
+    // The menu and the top tabs stay; the red bar slides to Postpaid / Prepaid and the journey opens below.
+    const journey = (
+      <>
+        <div className="shrink-0 bg-white">
+          {topBar}
+          <CategoryTabs tab={pp.kind === "prepaid" ? "Prepaid" : "Postpaid"} setTab={changeTab} />
+        </div>
+        <motion.div initial={ghost ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }} className="relative min-h-0 flex-1 overflow-hidden border-t border-[#E6E9EF]">
+          <PostpaidFlow ghost={ghost} />
+        </motion.div>
+      </>
+    );
     body =
       mode === "outer" || mode === "wide" ? (
-        <div className="absolute inset-y-0 left-0 overflow-hidden" style={{ right: RAIL }}>
-          <PostpaidFlow ghost={ghost} />
+        <div className="absolute inset-y-0 left-0 flex flex-col overflow-hidden" style={{ right: RAIL }}>
+          {journey}
         </div>
       ) : inner ? (
         <PostpaidSplit leadW={lead} trailX={trailX} trailW={trailW} ghost={ghost} />
       ) : (
-        <div className="absolute inset-x-0 bottom-0 top-[44px] overflow-hidden">
-          <PostpaidFlow ghost={ghost} />
-        </div>
+        <div className="absolute inset-x-0 bottom-0 top-[44px] flex flex-col overflow-hidden">{journey}</div>
       );
   }
 
