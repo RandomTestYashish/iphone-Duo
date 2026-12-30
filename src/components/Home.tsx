@@ -303,32 +303,55 @@ function ManageServices({ ctx, compact, cols = 6 }: { ctx: Ctx; compact?: boolea
   );
 }
 
+/**
+ * Explore tile drawn at its phone size (109 x 119) and scaled as one piece to the column width,
+ * so the card keeps the phone's proportions, type and artwork on every screen (phone to open Duo).
+ */
+function ExTile({ onClick, className, style, children }: { onClick: () => void; className: string; style?: React.CSSProperties; children: React.ReactNode }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [k, setK] = useState(1);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setK(el.clientWidth / 109 || 1));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <button ref={ref} onClick={onClick} className="relative aspect-[109/119] min-w-0 transition-transform hover:-translate-y-0.5 active:scale-[0.96]">
+      <span className="absolute left-0 top-0 block h-[119px] w-[109px] origin-top-left" style={{ transform: `scale(${k})` }}>
+        <span className={className} style={style}>{children}</span>
+      </span>
+    </button>
+  );
+}
+
 function Explore({ ctx }: { ctx: Ctx }) {
   const go = (t: string, d: string) => ctx.open({ kind: "info", title: t, body: d, cta: "Explore" });
-  const tile = "relative h-[119px] min-w-0 overflow-hidden rounded-[16px] text-left transition-transform hover:-translate-y-0.5 active:scale-[0.96]";
+  const tile = "absolute inset-0 overflow-hidden rounded-[16px] text-left";
   return (
     <div className="flex flex-col gap-4 px-4">
       <SectionTitle>Explore Airtel products</SectionTitle>
-      <div className="grid grid-cols-3 gap-2">
-        <button onClick={() => go("Fast Lane Postpaid", "Priority 5G network, faster customer care and premium OTTs.")} className={tile} style={{ backgroundImage: "linear-gradient(138.15deg, #E80000 4.33%, #FF4100 100%)" }}>
+      <div className="grid gap-2" style={{ gridTemplateColumns: "repeat(3, minmax(0, 176px))" }}>
+        <ExTile onClick={() => go("Fast Lane Postpaid", "Priority 5G network, faster customer care and premium OTTs.")} className={tile} style={{ backgroundImage: "linear-gradient(138.15deg, #E80000 4.33%, #FF4100 100%)" }}>
           <img src={home("ex-postpaid-bg.svg")} alt="" className="absolute right-0 top-0 h-[119px] w-[109px] max-w-none" />
           <img src={home("ex-fastlane.png")} alt="" className="absolute right-[18px] top-2 h-[34px] w-[31px] object-contain object-bottom" />
           <p className="absolute left-3 top-[73px] text-[11px] font-semibold leading-4 text-white">Fast Lane<br />Postpaid</p>
           <Arrow src="ex-arrow.svg" size={18} className="absolute bottom-[13px] right-[10px]" />
-        </button>
-        <button onClick={() => go("Prepaid SIM", "Get a new prepaid SIM with unlimited 5G, delivered in 60 minutes.")} className={tile} style={{ backgroundImage: "linear-gradient(138.64deg, #B41E65 4.84%, #E43387 98.16%)" }}>
+        </ExTile>
+        <ExTile onClick={() => go("Prepaid SIM", "Get a new prepaid SIM with unlimited 5G, delivered in 60 minutes.")} className={tile} style={{ backgroundImage: "linear-gradient(138.64deg, #B41E65 4.84%, #E43387 98.16%)" }}>
           <img src={home("ex-prepaid-c1.svg")} alt="" className="absolute right-[-16px] top-[-30px] size-24 max-w-none" />
           <img src={home("ex-prepaid-c2.svg")} alt="" className="absolute right-[-3px] top-[-16px] size-[69px] max-w-none" />
           <img src={home("ex-sim.png")} alt="" className="absolute right-[10px] top-[6px] h-[37px] w-[44.6px] object-cover" />
           <p className="absolute left-3 top-[74px] text-[11px] font-semibold leading-4 text-white">Prepaid<br />SIM</p>
           <Arrow src="ex-arrow.svg" size={18} className="absolute bottom-[13px] right-[10px]" />
-        </button>
-        <button onClick={() => go("Expert Wi-Fi", "Mesh Wi-Fi with whole-home coverage, set up by an expert.")} className={cn(tile, "bg-[linear-gradient(180deg,#413982,#5B5493)]")}>
+        </ExTile>
+        <ExTile onClick={() => go("Expert Wi-Fi", "Mesh Wi-Fi with whole-home coverage, set up by an expert.")} className={cn(tile, "bg-[linear-gradient(180deg,#413982,#5B5493)]")}>
           <img src={home("ex-wifi-bg.svg")} alt="" className="absolute right-0 top-0 h-[119px] w-[109px] max-w-none" />
           <img src={home("ex-wifi.png")} alt="" className="absolute right-[11px] top-[6px] size-[37px] object-cover opacity-[0.89]" />
           <p className="absolute left-3 top-[74px] text-[11px] font-semibold leading-4 text-white">Expert<br />Wi-Fi</p>
           <Arrow src="ex-arrow.svg" size={18} className="absolute bottom-[12px] right-[10px]" />
-        </button>
+        </ExTile>
       </div>
     </div>
   );
